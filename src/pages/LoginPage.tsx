@@ -117,10 +117,10 @@ export default function LoginPage() {
             {/* Title */}
             <div className="text-center mb-8">
               <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent mb-2">
-                PMD
+                SGL Cotation
               </h1>
               <p className="text-gray-300 text-sm tracking-widest uppercase">
-                Payable Management Dashboard
+                Shipping Great Lakes Cotation
               </p>
             </div>
 

@@ -2,6 +2,44 @@ import { useAuth } from '../contexts/AuthContext';
 
 export function usePermission() {
   const { agent } = useAuth();
+  const normalizePermissionKey = (value: string): string =>
+    String(value || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .replace(/_+/g, '_');
+
+  const keyMatches = (candidate: string, target: string): boolean => {
+    const candidateKey = normalizePermissionKey(candidate);
+    const targetKey = normalizePermissionKey(target);
+    if (!candidateKey || !targetKey) return false;
+    return (
+      candidateKey === targetKey ||
+      candidateKey.startsWith(`${targetKey}_`)
+    );
+  };
+  const singularizeKey = (value: string): string =>
+    value.endsWith('s') ? value.slice(0, -1) : value;
+  const menuKeyMatches = (candidate: string, target: string): boolean => {
+    const candidateKey = normalizePermissionKey(candidate);
+    const targetKey = normalizePermissionKey(target);
+    if (!candidateKey || !targetKey) return false;
+    if (candidateKey === targetKey) return true;
+    // Tolère les variations singulier/pluriel (ao-cotation / ao-cotations),
+    // mais évite les faux positifs par préfixe sur des sous-menus.
+    return singularizeKey(candidateKey) === singularizeKey(targetKey);
+  };
+
+  const isAllowedValue = (value: unknown): boolean => {
+    if (value === true || value === 1) return true;
+    if (typeof value === 'string') {
+      const normalized = value.trim().toLowerCase();
+      return normalized === 'true' || normalized === '1' || normalized === 'yes' || normalized === 'oui';
+    }
+    return false;
+  };
 
   // Fonction pour rechercher récursivement dans l'objet permissions
   const searchPermissionRecursive = (obj: any, targetKey: string, targetAction: string): boolean => {
@@ -11,13 +49,13 @@ export function usePermission() {
 
     // Chercher la clé en ignorant la casse
     for (const key in obj) {
-      if (key.toLowerCase() === targetKey.toLowerCase()) {
+      if (menuKeyMatches(key, targetKey)) {
         const value = obj[key];
         if (typeof value === 'object' && value !== null) {
           // Chercher l'action dans ce sous-objet
           for (const actionKey in value) {
-            if (actionKey.toLowerCase() === targetAction.toLowerCase()) {
-              return value[actionKey] === true;
+            if (keyMatches(actionKey, targetAction)) {
+              return isAllowedValue(value[actionKey]);
             }
           }
         }
@@ -37,18 +75,19 @@ export function usePermission() {
 
   // Parse des permissions
   const getPermissions = () => {
-    if (!agent?.permission) {
+    const rawPermissions = (agent as any)?.permission_cotation ?? agent?.permission;
+    if (!rawPermissions) {
       console.warn('No permission data found for agent:', agent);
       return null;
     }
     try {
-      let perms = agent.permission;
+      let perms = rawPermissions;
       if (typeof perms === 'string') {
         perms = JSON.parse(perms);
       }
       return perms;
     } catch (err) {
-      console.error('Error parsing permissions:', err, 'Raw permission:', agent.permission);
+      console.error('Error parsing permissions:', err, 'Raw permission:', rawPermissions);
       return null;
     }
   };
@@ -92,7 +131,7 @@ export function usePermission() {
 
   // Vérifier si c'est un validateur DOP
   const isValidatorDOP = (): boolean => {
-    return hasPermission('factures_pending_dop', 'valider');
+    return hasPermission('factures_pending_dop', 'valider') || hasPermission('factures_ffg_pending_dop', 'valider');
   };
 
   // Vérifier si l'utilisateur peut rejeter au niveau DR
@@ -102,7 +141,7 @@ export function usePermission() {
 
   // Vérifier si l'utilisateur peut rejeter au niveau DOP
   const canRejectDOP = (): boolean => {
-    return hasPermission('factures_pending_dop', 'rejeter');
+    return hasPermission('factures_pending_dop', 'rejeter') || hasPermission('factures_ffg_pending_dop', 'rejeter');
   };
 
   // Vérifier si l'utilisateur peut voir les validations DR
@@ -112,7 +151,7 @@ export function usePermission() {
 
   // Vérifier si l'utilisateur peut voir les validations DOP
   const canViewDOP = (): boolean => {
-    return hasPermission('factures_pending_dop', 'voir');
+    return hasPermission('factures_pending_dop', 'voir') || hasPermission('factures_ffg_pending_dop', 'voir');
   };
 
   // Vérifier si un onglet de factures est visible selon la région
@@ -161,6 +200,11 @@ export function usePermission() {
       hasPermission(invoiceMenu, 'establir_op');
   };
 
+  // Vérifier si l'utilisateur peut gérer sa signature (validateur DR ou DOP)
+  const canManageOwnSignature = (): boolean => {
+    return isValidatorDR() || isValidatorDOP();
+  };
+
   return {
     hasPermission,
     canView,
@@ -176,6 +220,7 @@ export function usePermission() {
     canViewDOP,
     canMarkAsPaid,
     canEstablishPaymentOrder,
+    canManageOwnSignature,
     canViewInvoiceTab,
     getAllPermissions
   };

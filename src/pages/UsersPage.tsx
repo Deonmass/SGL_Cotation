@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { MoreVertical, Lock, UserX, Edit2, Trash2, RefreshCw, Search, X, Loader, Plus, Shield, Heart } from 'lucide-react';
+import { MoreVertical, Lock, UserX, Edit2, Trash2, RefreshCw, Search, X, Loader, Plus, Shield, Heart, ChevronDown, ChevronRight } from 'lucide-react';
 import bcrypt from 'bcryptjs';
 import Swal from 'sweetalert2';
 import { supabase } from '../services/supabase';
 import { usePermission } from '../hooks/usePermission';
+import { useAuth } from '../contexts/AuthContext';
 import AccessDenied from '../components/AccessDenied';
 
 interface Agent {
@@ -16,6 +17,7 @@ interface Agent {
   statut: string;
   Mot_de_passe?: string;
   permissions?: string;
+  permission_cotation?: string | null;
 }
 
 interface MenuPermissions {
@@ -66,12 +68,42 @@ const PREDEFINED_ROLES: Record<string, MenuPermissions> = {
     factures_ffg_paid: { voir: true },
     factures_ffg_partially_paid: { voir: true },
     paramettre: { voir: true },
+    'ao-cotations': {
+      voir: true,
+      voir_menu_all: true,
+      voir_menu_demande: true,
+      voir_menu_draft: true,
+      voir_menu_attente_validation: true,
+      voir_menu_validees: true,
+      voir_menu_annulees: true,
+      voir_menu_gagnees: true,
+      voir_mes_cotations: true,
+      voir_cotations_region: true,
+      voir_toutes_cotations: true,
+      creer: true,
+      modifier: true,
+      mettre_a_jour: true,
+      supprimer: true,
+      dupliquer: true,
+      valider_niveau_1: true,
+      valider_niveau_2: true,
+      marquer_gagne: true,
+      creer_fiche_financiere: true,
+      annuler: true,
+      voir_template: true,
+      creer_template: true,
+      modifier_template: true,
+      dupliquer_template: true,
+      sauvegarder_template: true,
+    },
+    'ao-appels-offres': { voir: true, creer: true, modifier: true, supprimer: true },
     fournisseurs: { voir: true, creer: true, modifier: true, supprimer: true },
     charges: { voir: true, creer: true, modifier: true, supprimer: true },
     centres: { voir: true, creer: true, modifier: true, supprimer: true },
     caisses: { voir: true, creer: true, modifier: true, supprimer: true },
     comptes: { voir: true, creer: true, modifier: true, supprimer: true },
     utilisateurs: { voir: true, creer: true, modifier: true, supprimer: true, reinitialiser_mdp: true, gerer_permissions: true },
+    logs: { voir: true, annuler: true },
     dr_ouest: { valider: true },
     dr_est: { valider: true },
     dr_sud: { valider: true },
@@ -97,6 +129,7 @@ const PREDEFINED_ROLES: Record<string, MenuPermissions> = {
     caisses: { voir: false },
     comptes: { voir: false },
     utilisateurs: { voir: false },
+    logs: { voir: false, annuler: false },
     dr_ouest: { valider: true },
     dr_est: { valider: false },
     dr_sud: { valider: false },
@@ -113,6 +146,7 @@ const PREDEFINED_ROLES: Record<string, MenuPermissions> = {
     factures_ffg_validated: { voir: true, establir_op: false },
     paramettre: { voir: false },
     dop_tout: { valider: true },
+    logs: { voir: false, annuler: false },
   },
   'Utilisateur': {
     dashboard: { voir: true },
@@ -121,6 +155,7 @@ const PREDEFINED_ROLES: Record<string, MenuPermissions> = {
     factures: { voir: true, creer: false, modifier: false, supprimer: false, valider: false, rejeter: false, establir_op: false, marquer_payee: false },
     factures_ffg: { voir: true, creer: false, modifier: false, supprimer: false, valider: false, rejeter: false, establir_op: false, marquer_payee: false },
     paramettre: { voir: false },
+    logs: { voir: false, annuler: false },
   },
   'Gestionnaire': {
     dashboard: { voir: true },
@@ -134,10 +169,12 @@ const PREDEFINED_ROLES: Record<string, MenuPermissions> = {
     centres: { voir: true, creer: true, modifier: true, supprimer: false },
     caisses: { voir: true, creer: true, modifier: true, supprimer: false },
     comptes: { voir: true, creer: true, modifier: true, supprimer: false },
+    logs: { voir: false, annuler: false },
   },
 };
 
 function UsersPage({ menuTitle = 'Agents' }: UsersPageProps) {
+  const { agent: currentAgent, syncAgentPermissionCotation } = useAuth();
   const { canView, canDelete, canEdit, canCreate } = usePermission();
   const [agents, setAgents] = useState<Agent[]>([]);
   const [filteredAgents, setFilteredAgents] = useState<Agent[]>([]);
@@ -160,11 +197,13 @@ function UsersPage({ menuTitle = 'Agents' }: UsersPageProps) {
     REGION: 'OUEST'
   });
   const [permissionsAgent, setPermissionsAgent] = useState<Agent | null>(null);
-  const [activePermissionTab, setActivePermissionTab] = useState('dashboard-recherche');
+  const [activePermissionTab, setActivePermissionTab] = useState('dashboard');
   const [isAdminMode, setIsAdminMode] = useState(false);
   const [showSaveRoleModal, setShowSaveRoleModal] = useState(false);
   const [roleNameToSave, setRoleNameToSave] = useState('');
   const [selectedRoleTemplate, setSelectedRoleTemplate] = useState<string>('');
+  const [collapsedPermissionSubMenus, setCollapsedPermissionSubMenus] = useState<Record<string, boolean>>({});
+  const [collapsedPermissionGroups, setCollapsedPermissionGroups] = useState<Record<string, boolean>>({});
   const [permissions, setPermissions] = useState<MenuPermissions>({
     dashboard: { voir: true },
     dashboard_ffg: { voir: true },
@@ -206,6 +245,35 @@ function UsersPage({ menuTitle = 'Agents' }: UsersPageProps) {
     factures_ffg_paid: { voir: true },
     factures_ffg_partially_paid: { voir: true },
     paramettre: { voir: true },
+    'ao-cotations': {
+      voir: true,
+      voir_menu_all: false,
+      voir_menu_demande: false,
+      voir_menu_draft: false,
+      voir_menu_attente_validation: false,
+      voir_menu_validees: false,
+      voir_menu_annulees: false,
+      voir_menu_gagnees: false,
+      voir_mes_cotations: false,
+      voir_cotations_region: false,
+      voir_toutes_cotations: false,
+      creer: false,
+      modifier: false,
+      mettre_a_jour: false,
+      supprimer: false,
+      dupliquer: false,
+      valider_niveau_1: false,
+      valider_niveau_2: false,
+      marquer_gagne: false,
+      creer_fiche_financiere: false,
+      annuler: false,
+      voir_template: false,
+      creer_template: false,
+      modifier_template: false,
+      dupliquer_template: false,
+      sauvegarder_template: false,
+    },
+    'ao-appels-offres': { voir: true, creer: false, modifier: false, supprimer: false },
     fournisseurs: { voir: true, creer: false, modifier: false, supprimer: false },
     charges: { voir: true, creer: false, modifier: false, supprimer: false },
     centres: { voir: true, creer: false, modifier: false, supprimer: false },
@@ -219,6 +287,7 @@ function UsersPage({ menuTitle = 'Agents' }: UsersPageProps) {
       reinitialiser_mdp: false,
       gerer_permissions: false
     },
+    logs: { voir: false, annuler: false },
     dr_ouest: { valider: false },
     dr_est: { valider: false },
     dr_sud: { valider: false },
@@ -616,7 +685,8 @@ function UsersPage({ menuTitle = 'Agents' }: UsersPageProps) {
         
         // Afficher immédiatement le modal de permissions
         setPermissionsAgent(newAgent_);
-        setActivePermissionTab('dashboard-recherche');
+        setActivePermissionTab('dashboard');
+        setCollapsedPermissionSubMenus({});
       }
     } catch (err) {
       console.error('Error adding agent:', err);
@@ -636,18 +706,20 @@ function UsersPage({ menuTitle = 'Agents' }: UsersPageProps) {
       // Toujours récupérer les permissions fraîches depuis la base de données
       const { data, error } = await supabase
         .from('AGENTS')
-        .select('permission')
+        .select('permission, permission_cotation')
         .eq('ID', agent.ID)
         .single();
       
       if (error) {
         console.error('Erreur chargement permissions:', error);
         // En cas d'erreur, utiliser les permissions de l'agent si disponibles
-        const perms = agent.permissions ? JSON.parse(agent.permissions) : permissions;
+        const rawPerms = agent.permission_cotation || agent.permissions;
+        const perms = rawPerms ? JSON.parse(rawPerms) : permissions;
         setPermissions(perms);
-      } else if (data.permission) {
-        // Utiliser les permissions depuis la base de données
-        const perms = JSON.parse(data.permission);
+      } else if (data.permission_cotation || data.permission) {
+        // Priorité: permissions cotation, fallback sur ancien champ permission
+        const rawPerms = data.permission_cotation || data.permission;
+        const perms = JSON.parse(rawPerms);
         setPermissions(perms);
       } else {
         // Utiliser les permissions par défaut si aucune permission en base
@@ -655,12 +727,14 @@ function UsersPage({ menuTitle = 'Agents' }: UsersPageProps) {
       }
       
       setPermissionsAgent(agent);
-      setActivePermissionTab('dashboard-recherche');
+      setActivePermissionTab('dashboard');
+      setCollapsedPermissionSubMenus({});
     } catch (err) {
       console.error('Erreur parsing permissions:', err);
       setPermissions(permissions);
       setPermissionsAgent(agent);
-      setActivePermissionTab('dashboard-recherche');
+      setActivePermissionTab('dashboard');
+      setCollapsedPermissionSubMenus({});
     }
   };
 
@@ -669,14 +743,21 @@ function UsersPage({ menuTitle = 'Agents' }: UsersPageProps) {
 
     setActionLoading_( permissionsAgent.ID, 'permissions', true);
     try {
+      const nextPermissionJson = JSON.stringify(permissions);
       const { error: updateError } = await supabase
         .from('AGENTS')
-        .update({ permission: JSON.stringify(permissions) })
+        .update({ permission_cotation: nextPermissionJson })
         .eq('ID', permissionsAgent.ID);
 
       if (updateError) throw updateError;
       
-      setAgents(agents.map(a => a.ID === permissionsAgent.ID ? { ...a, permissions: JSON.stringify(permissions) } : a));
+      setAgents(agents.map(a => a.ID === permissionsAgent.ID ? { ...a, permission_cotation: nextPermissionJson } : a));
+
+      // Appliquer instantanément les nouveaux droits si l'agent modifié est connecté
+      if (currentAgent?.ID === permissionsAgent.ID) {
+        syncAgentPermissionCotation(permissionsAgent.ID, nextPermissionJson);
+      }
+
       setPermissionsAgent(null);
       Swal.fire({
         icon: 'success',
@@ -787,6 +868,35 @@ function UsersPage({ menuTitle = 'Agents' }: UsersPageProps) {
         factures_ffg_paid: { voir: true },
         factures_ffg_partially_paid: { voir: true },
         paramettre: { voir: true },
+        'ao-cotations': {
+          voir: false,
+          voir_menu_all: false,
+          voir_menu_demande: false,
+          voir_menu_draft: false,
+          voir_menu_attente_validation: false,
+          voir_menu_validees: false,
+          voir_menu_annulees: false,
+          voir_menu_gagnees: false,
+          voir_mes_cotations: false,
+          voir_cotations_region: false,
+          voir_toutes_cotations: false,
+          creer: false,
+          modifier: false,
+          mettre_a_jour: false,
+          supprimer: false,
+          dupliquer: false,
+          valider_niveau_1: false,
+          valider_niveau_2: false,
+          marquer_gagne: false,
+          creer_fiche_financiere: false,
+          annuler: false,
+          voir_template: false,
+          creer_template: false,
+          modifier_template: false,
+          dupliquer_template: false,
+          sauvegarder_template: false,
+        },
+        'ao-appels-offres': { voir: false, creer: false, modifier: false, supprimer: false },
         fournisseurs: { voir: true, creer: false, modifier: false, supprimer: false },
         charges: { voir: true, creer: false, modifier: false, supprimer: false },
         centres: { voir: true, creer: false, modifier: false, supprimer: false },
@@ -800,6 +910,7 @@ function UsersPage({ menuTitle = 'Agents' }: UsersPageProps) {
           reinitialiser_mdp: false,
           gerer_permissions: false
         },
+        logs: { voir: false, annuler: false },
         dr_ouest: { valider: false },
         dr_est: { valider: false },
         dr_sud: { valider: false },
@@ -840,6 +951,35 @@ function UsersPage({ menuTitle = 'Agents' }: UsersPageProps) {
         factures_ffg_paid: { voir: true },
         factures_ffg_partially_paid: { voir: true },
         paramettre: { voir: true },
+        'ao-cotations': {
+          voir: true,
+          voir_menu_all: true,
+          voir_menu_demande: true,
+          voir_menu_draft: true,
+          voir_menu_attente_validation: true,
+          voir_menu_validees: true,
+          voir_menu_annulees: true,
+          voir_menu_gagnees: true,
+          voir_mes_cotations: true,
+          voir_cotations_region: true,
+          voir_toutes_cotations: true,
+          creer: true,
+          modifier: true,
+          mettre_a_jour: true,
+          supprimer: true,
+          dupliquer: true,
+          valider_niveau_1: true,
+          valider_niveau_2: true,
+          marquer_gagne: true,
+          creer_fiche_financiere: true,
+          annuler: true,
+          voir_template: true,
+          creer_template: true,
+          modifier_template: true,
+          dupliquer_template: true,
+          sauvegarder_template: true,
+        },
+        'ao-appels-offres': { voir: true, creer: true, modifier: true, supprimer: true },
         fournisseurs: { voir: true, creer: true, modifier: true, supprimer: true },
         charges: { voir: true, creer: true, modifier: true, supprimer: true },
         centres: { voir: true, creer: true, modifier: true, supprimer: true },
@@ -853,6 +993,7 @@ function UsersPage({ menuTitle = 'Agents' }: UsersPageProps) {
           reinitialiser_mdp: true,
           gerer_permissions: true
         },
+        logs: { voir: true, annuler: true },
         dr_ouest: { valider: true },
         dr_est: { valider: true },
         dr_sud: { valider: true },
@@ -873,7 +1014,7 @@ function UsersPage({ menuTitle = 'Agents' }: UsersPageProps) {
     return `${day}/${month}/${year}`;
   };
 
-  // Structure intelligente des menus avec sous-menus et actions
+  // Structure permissions alignée au projet Cotation
   const menuStructure = [
     {
       key: 'dashboard',
@@ -881,61 +1022,46 @@ function UsersPage({ menuTitle = 'Agents' }: UsersPageProps) {
       actions: ['voir']
     },
     {
-      key: 'dashboard_ffg',
-      label: 'DASHBOARD FFG',
-      actions: ['voir']
-    },
-    {
-      key: 'recherche',
-      label: 'RECHERCHE',
-      actions: ['voir', 'voir_operationnel', 'voir_frais_generaux']
-    },
-    {
-      key: 'factures',
-      label: 'FACTURES',
-      actions: ['voir', 'creer', 'modifier', 'supprimer', 'valider', 'rejeter', 'establir_op', 'marquer_payee'],
-      subMenus: [
-        { key: 'factures_pending_dr', label: 'En attente validation DR', actions: ['voir', 'valider', 'rejeter'] },
-        { key: 'factures_pending_dop', label: 'En attente validation DOP', actions: ['voir', 'valider', 'rejeter'] },
-        { key: 'factures_rejected', label: 'Rejetée', actions: ['voir', 'modifier'] },
-        { key: 'factures_overdue', label: 'Facture Échues', actions: ['voir'] },
-        { key: 'factures_validated', label: 'Validée (bon à payer)', actions: ['voir', 'establir_op'] },
-        { key: 'factures_payment_order', label: 'Ordre de paiement', actions: ['voir', 'establir_op', 'marquer_payee'] },
-        { key: 'factures_paid', label: 'Payé', actions: ['voir'] },
-        { key: 'factures_partially_paid', label: 'Partiellement payé', actions: ['voir'] }
-      ]
-    },
-    {
-      key: 'factures_ffg',
-      label: 'FACTURES FFG',
-      actions: ['voir', 'creer', 'modifier', 'supprimer', 'valider', 'rejeter', 'establir_op', 'marquer_payee'],
-      subMenus: [
-        { key: 'factures_ffg_pending_dr', label: 'En attente validation DR', actions: ['voir', 'valider', 'rejeter'] },
-        { key: 'factures_ffg_pending_dop', label: 'En attente validation DOP', actions: ['voir', 'valider', 'rejeter'] },
-        { key: 'factures_ffg_rejected', label: 'Rejetée', actions: ['voir', 'modifier'] },
-        { key: 'factures_ffg_overdue', label: 'Facture Échues', actions: ['voir'] },
-        { key: 'factures_ffg_validated', label: 'Validée (bon à payer)', actions: ['voir', 'establir_op'] },
-        { key: 'factures_ffg_payment_order', label: 'Ordre de paiement', actions: ['voir', 'establir_op', 'marquer_payee'] },
-        { key: 'factures_ffg_paid', label: 'Payé', actions: ['voir'] },
-        { key: 'factures_ffg_partially_paid', label: 'Partiellement payé', actions: ['voir'] }
-      ]
-    },
-    {
       key: 'paramettre',
-      label: 'PARAMETTRE',
+      label: 'CONFIGURATION',
       actions: ['voir'],
       subMenus: [
-        { key: 'fournisseurs', label: 'Fournisseurs', actions: ['voir', 'creer', 'modifier', 'supprimer'] },
-        { key: 'charges', label: 'Types de charges', actions: ['voir', 'creer', 'modifier', 'supprimer'] },
-        { key: 'centres', label: 'Centres de coût', actions: ['voir', 'creer', 'modifier', 'supprimer'] },
-        { key: 'caisses', label: 'Caisses', actions: ['voir', 'creer', 'modifier', 'supprimer'] },
-        { key: 'comptes', label: 'Comptes', actions: ['voir', 'creer', 'modifier', 'supprimer'] }
+        { key: 'config-clients', label: 'Clients', actions: ['voir', 'creer', 'modifier', 'supprimer'] },
+        { key: 'config-terminaux', label: 'Terminaux', actions: ['voir', 'creer', 'modifier', 'supprimer'] },
+        { key: 'config-entrepot-aeroportuaire', label: 'Entrepot Aeroportuaire', actions: ['voir', 'creer', 'modifier', 'supprimer'] },
+        { key: 'config-lignes-maritimes', label: 'Lignes Maritimes', actions: ['voir', 'creer', 'modifier', 'supprimer'] },
+        { key: 'config-compagnie-aerienne', label: 'Compagnie Aerienne', actions: ['voir', 'creer', 'modifier', 'supprimer'] },
+        { key: 'config-transporteurs', label: 'Transporteurs', actions: ['voir', 'creer', 'modifier', 'supprimer'] },
+        { key: 'config-ports', label: 'Ports', actions: ['voir', 'creer', 'modifier', 'supprimer'] },
+        { key: 'config-points-entree', label: "Points d'entree", actions: ['voir', 'creer', 'modifier', 'supprimer'] },
+        { key: 'config-bureau-douane', label: 'Bureau douane', actions: ['voir', 'creer', 'modifier', 'supprimer'] },
+        { key: 'config-services', label: 'Services', actions: ['voir', 'creer', 'modifier', 'supprimer'] },
+        { key: 'config-regions', label: 'Regions', actions: ['voir', 'creer', 'modifier', 'supprimer'] },
+        { key: 'config-shipping-documents', label: 'Shipping Documents', actions: ['voir', 'creer', 'modifier', 'supprimer'] },
+        { key: 'config-cotation-headers', label: 'Header', actions: ['voir', 'creer', 'modifier', 'supprimer'] },
+        { key: 'config-cotation-type-conteneur', label: 'Type de conteneur', actions: ['voir', 'creer', 'modifier', 'supprimer'] },
+        { key: 'config-cotation-code-additionnel', label: 'Code additionnel', actions: ['voir', 'creer', 'modifier', 'supprimer'] },
+        { key: 'config-cotation-notes', label: 'Notes', actions: ['voir', 'creer', 'modifier', 'supprimer'] },
+        { key: 'labels-libelles', label: 'Libelles', actions: ['voir', 'creer', 'modifier', 'supprimer', 'exporter'] },
+        { key: 'labels-uom', label: 'UOM', actions: ['voir', 'creer', 'modifier', 'supprimer'] }
+      ]
+    },
+    {
+      key: 'ao-cotation',
+      label: 'AO & COTATION',
+      actions: ['voir'],
+      subMenus: [
+        { key: 'ao-cotations', label: 'Cotations', actions: ['voir', 'voir_menu_all', 'voir_menu_demande', 'voir_menu_draft', 'voir_menu_attente_validation', 'voir_menu_validees', 'voir_menu_annulees', 'voir_menu_gagnees', 'voir_mes_cotations', 'voir_cotations_region', 'voir_toutes_cotations', 'creer', 'modifier', 'mettre_a_jour', 'supprimer', 'dupliquer', 'annuler', 'valider_niveau_1', 'valider_niveau_2', 'marquer_gagne', 'creer_fiche_financiere', 'voir_template', 'creer_template', 'modifier_template', 'dupliquer_template', 'sauvegarder_template'] },
+        { key: 'ao-appels-offres', label: "Appels d'offres", actions: ['voir', 'creer', 'modifier', 'supprimer'] }
       ]
     },
     {
       key: 'utilisateurs',
       label: 'UTILISATEURS',
-      actions: ['voir', 'creer', 'modifier', 'supprimer', 'reinitialiser_mdp', 'gerer_permissions']
+      actions: ['voir', 'creer', 'modifier', 'supprimer', 'reinitialiser_mdp', 'gerer_permissions'],
+      subMenus: [
+        { key: 'logs', label: 'LOGs', actions: ['voir', 'annuler'] }
+      ]
     }
   ];
 
@@ -951,35 +1077,75 @@ function UsersPage({ menuTitle = 'Agents' }: UsersPageProps) {
     establir_op: 'Établir OP',
     marquer_payee: 'Marquer payée',
     reinitialiser_mdp: 'Réinitialiser MDP',
-    gerer_permissions: 'Gérer permissions'
+    gerer_permissions: 'Gérer permissions',
+    annuler: 'Annuler action',
+    exporter: 'Exporter Excel'
+    ,dupliquer: 'Dupliquer'
+    ,valider_niveau_1: 'Valider niveau 1'
+    ,valider_niveau_2: 'Valider niveau 2'
+    ,mettre_a_jour: 'Mettre à jour cotation'
+    ,voir_menu_all: 'Vue menu - All'
+    ,voir_menu_demande: 'Vue menu - Demande de cotation'
+    ,voir_menu_draft: 'Vue menu - Draft'
+    ,voir_menu_attente_validation: 'Vue menu - En attente validation'
+    ,voir_menu_validees: 'Vue menu - Validées'
+    ,voir_menu_annulees: 'Vue menu - Annulées'
+    ,voir_menu_gagnees: 'Vue menu - Gagnées'
+    ,voir_mes_cotations: 'Voir mes cotations'
+    ,voir_cotations_region: 'Voir les cotations de ma région'
+    ,voir_toutes_cotations: 'Voir toutes les cotations'
+    ,marquer_gagne: 'Marquer comme gagné'
+    ,creer_fiche_financiere: 'Créer la fiche financière'
+    ,voir_template: 'Voir template'
+    ,creer_template: 'Créer template'
+    ,modifier_template: 'Modifier template'
+    ,dupliquer_template: 'Dupliquer template'
+    ,sauvegarder_template: 'Sauvegarder template'
+  };
+  const cotationPermissionGroups: Array<{ key: string; label: string; actions: string[] }> = [
+    { key: 'menu_view', label: 'Vue menu', actions: ['voir_menu_all', 'voir_menu_demande', 'voir_menu_draft', 'voir_menu_attente_validation', 'voir_menu_validees', 'voir_menu_annulees', 'voir_menu_gagnees'] },
+    { key: 'visibility', label: 'Visibilité', actions: ['voir', 'voir_mes_cotations', 'voir_cotations_region', 'voir_toutes_cotations'] },
+    { key: 'edition', label: 'Création & édition', actions: ['creer', 'modifier', 'mettre_a_jour', 'supprimer', 'dupliquer', 'annuler'] },
+    { key: 'validation', label: 'Validation', actions: ['valider_niveau_1', 'valider_niveau_2', 'marquer_gagne'] },
+    { key: 'finance', label: 'Finance', actions: ['creer_fiche_financiere'] },
+    { key: 'templates', label: 'Templates', actions: ['voir_template', 'creer_template', 'modifier_template', 'dupliquer_template', 'sauvegarder_template'] },
+  ];
+  const getGroupedActions = (subMenuKey: string, actions: string[]) => {
+    if (subMenuKey !== 'ao-cotations') return [{ key: 'default', label: 'Actions', actions }];
+    const consumed = new Set<string>();
+    const grouped = cotationPermissionGroups
+      .map((group) => ({
+        ...group,
+        actions: group.actions.filter((action) => actions.includes(action)),
+      }))
+      .filter((group) => group.actions.length > 0);
+    grouped.forEach((group) => group.actions.forEach((action) => consumed.add(action)));
+    const rest = actions.filter((action) => !consumed.has(action));
+    if (rest.length > 0) grouped.push({ key: 'other', label: 'Autres', actions: rest });
+    return grouped;
   };
 
   // Structure des onglets pour le modal de permissions
   const permissionsTabs = [
     {
-      id: 'dashboard-recherche',
-      label: 'DashBoard et Recherche',
-      menus: ['dashboard', 'dashboard_ffg', 'recherche']
-    },
-    {
-      id: 'factures',
-      label: 'Facture',
-      menus: ['factures']
-    },
-    {
-      id: 'factures-ffg',
-      label: 'Facture FFG',
-      menus: ['factures_ffg']
+      id: 'dashboard',
+      label: 'Dashboard',
+      menus: ['dashboard']
     },
     {
       id: 'paramettre',
-      label: 'Paramettre',
+      label: 'Configuration',
       menus: ['paramettre']
     },
     {
       id: 'utilisateurs',
       label: 'Utilisateur',
       menus: ['utilisateurs']
+    },
+    {
+      id: 'ao-cotation',
+      label: 'AO & Cotation',
+      menus: ['ao-cotation']
     }
   ];
 
@@ -1608,33 +1774,101 @@ function UsersPage({ menuTitle = 'Agents' }: UsersPageProps) {
                                       {/* Ligne séparatrice pour le sous-menu */}
                                       <tr className="bg-gray-50">
                                         <td colSpan={2} className="px-4 py-2">
-                                          <p className="text-sm font-semibold text-gray-700">→ {subMenu.label}</p>
+                                          {(() => {
+                                            const isCollapsed = collapsedPermissionSubMenus[subMenu.key] !== false;
+                                            return (
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              setCollapsedPermissionSubMenus((prev) => ({
+                                                ...prev,
+                                                [subMenu.key]: !isCollapsed,
+                                              }))
+                                            }
+                                            className="inline-flex items-center gap-2 text-sm font-semibold text-gray-700 hover:text-gray-900"
+                                          >
+                                            {isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+                                            <span>{subMenu.label}</span>
+                                          </button>
+                                            );
+                                          })()}
                                         </td>
                                       </tr>
-                                      {/* Actions du sous-menu */}
-                                      {subMenu.actions.map((action) => (
-                                        <tr key={`${subMenu.key}-${action}`} className="border-b hover:bg-gray-50">
-                                          <td className="px-4 py-3 pl-12 text-sm text-gray-700 w-2/3">
-                                            {actionLabels[action]}
-                                          </td>
-                                          <td className="px-4 py-3 text-sm text-right w-1/3">
-                                            <label className="flex items-center justify-end gap-2 cursor-pointer">
-                                              <input
-                                                type="checkbox"
-                                                checked={permissions[subMenu.key]?.[action] || false}
-                                                onChange={(e) => setPermissions({
-                                                  ...permissions,
-                                                  [subMenu.key]: {
-                                                    ...permissions[subMenu.key],
-                                                    [action]: e.target.checked
-                                                  }
-                                                })}
-                                                className="w-4 h-4 cursor-pointer"
-                                              />
-                                            </label>
-                                          </td>
-                                        </tr>
-                                      ))}
+                                      {/* Actions du sous-menu groupées */}
+                                      {collapsedPermissionSubMenus[subMenu.key] === false && getGroupedActions(subMenu.key, subMenu.actions).map((group) => {
+                                        const groupCollapseKey = `${subMenu.key}:${group.key}`;
+                                        const groupCollapsed = collapsedPermissionGroups[groupCollapseKey] !== false;
+                                        const selectedCount = group.actions.filter((action) => Boolean(permissions[subMenu.key]?.[action])).length;
+                                        const allChecked = group.actions.length > 0 && selectedCount === group.actions.length;
+                                        const partiallyChecked = selectedCount > 0 && !allChecked;
+                                        return (
+                                          <React.Fragment key={groupCollapseKey}>
+                                            <tr className="bg-gray-100">
+                                              <td colSpan={2} className="px-4 py-2 pl-8">
+                                                <div className="flex items-center justify-between gap-3">
+                                                  <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                      setCollapsedPermissionGroups((prev) => ({
+                                                        ...prev,
+                                                        [groupCollapseKey]: !groupCollapsed,
+                                                      }))
+                                                    }
+                                                    className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-gray-700 hover:text-gray-900"
+                                                  >
+                                                    {groupCollapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
+                                                    <span>{group.label}</span>
+                                                    <span className="text-[10px] font-normal normal-case text-gray-500">
+                                                      ({selectedCount}/{group.actions.length})
+                                                    </span>
+                                                  </button>
+                                                  <label className="inline-flex items-center gap-2 text-[11px] font-semibold text-gray-700">
+                                                    <input
+                                                      type="checkbox"
+                                                      checked={allChecked}
+                                                      onChange={(e) => {
+                                                        const checked = e.target.checked;
+                                                        setPermissions({
+                                                          ...permissions,
+                                                          [subMenu.key]: {
+                                                            ...permissions[subMenu.key],
+                                                            ...Object.fromEntries(group.actions.map((action) => [action, checked])),
+                                                          },
+                                                        });
+                                                      }}
+                                                      className="h-4 w-4 cursor-pointer"
+                                                    />
+                                                    {partiallyChecked ? 'Partiel' : 'Tout'}
+                                                  </label>
+                                                </div>
+                                              </td>
+                                            </tr>
+                                            {!groupCollapsed && group.actions.map((action) => (
+                                              <tr key={`${subMenu.key}-${group.key}-${action}`} className="border-b hover:bg-gray-50">
+                                                <td className="px-4 py-3 pl-12 text-sm text-gray-700 w-2/3">
+                                                  {actionLabels[action]}
+                                                </td>
+                                                <td className="px-4 py-3 text-sm text-right w-1/3">
+                                                  <label className="flex items-center justify-end gap-2 cursor-pointer">
+                                                    <input
+                                                      type="checkbox"
+                                                      checked={permissions[subMenu.key]?.[action] || false}
+                                                      onChange={(e) => setPermissions({
+                                                        ...permissions,
+                                                        [subMenu.key]: {
+                                                          ...permissions[subMenu.key],
+                                                          [action]: e.target.checked
+                                                        }
+                                                      })}
+                                                      className="w-4 h-4 cursor-pointer"
+                                                    />
+                                                  </label>
+                                                </td>
+                                              </tr>
+                                            ))}
+                                          </React.Fragment>
+                                        );
+                                      })}
                                     </React.Fragment>
                                   ))}
                                 </tbody>

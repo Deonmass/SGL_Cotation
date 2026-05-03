@@ -46,10 +46,12 @@ export interface Agent {
   email: string;
   Role: string;
   REGION: string;
+  signature?: string | null;
   Derniere_connexion: string | null;
   statut: 'Actif' | 'Inactif';
   Mot_de_passe?: string;
   permission?: Record<string, unknown>;
+  permission_cotation?: string | Record<string, unknown> | null;
   Date_creation?: string;
 }
 
