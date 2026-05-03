@@ -8,15 +8,42 @@ interface AuthContextType {
   loading: boolean;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
+  syncAgentPermissionCotation: (agentId: number, permissionCotation: string) => void;
   error: string | null;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+const PERMISSION_REFRESH_INTERVAL_MS = 3 * 60 * 1000; // 3 minutes
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [agent, setAgent] = useState<Agent | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const buildAgentFromDb = useCallback((data: any): Agent => ({
+    ID: data.ID,
+    Nom: data.Nom,
+    email: data.email,
+    Role: data.Role,
+    REGION: data.REGION,
+    signature: data.signature || null,
+    statut: data.statut || 'Actif',
+    Mot_de_passe: data['mot de passe'],
+    permission: data.permission,
+    permission_cotation: data.permission_cotation,
+    Date_creation: data.Date_creation,
+    Derniere_connexion: data.Derniere_connexion,
+  }), []);
+
+  const normalizePermissionValue = useCallback((value: unknown): string => {
+    if (value === null || value === undefined) return '';
+    if (typeof value === 'string') return value.trim();
+    try {
+      return JSON.stringify(value);
+    } catch {
+      return String(value);
+    }
+  }, []);
 
   // Initialiser l'agent à partir du localStorage au montage
   useEffect(() => {
@@ -88,26 +115,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       // Email et mot de passe corrects - enregistrer l'agent
-      const agentData: Agent = {
-        ID: data.ID,
-        Nom: data.Nom,
-        email: data.email,
-        Role: data.Role,
-        REGION: data.REGION,
-        signature: data.signature || null,
-        statut: data.statut || 'Actif',
-        Mot_de_passe: data['mot de passe'],
-        permission: data.permission,
-        Date_creation: data.Date_creation,
-        Derniere_connexion: data.Derniere_connexion,
-      };
+      const agentData = buildAgentFromDb(data);
 
       setAgent(agentData);
     } catch (err) {
       console.error('Error signing in:', err);
       setError('Erreur lors de la connexion');
     }
-  }, []);
+  }, [buildAgentFromDb]);
 
   // Déconnexion
   const signOut = useCallback(async () => {
@@ -116,8 +131,65 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setError(null);
   }, []);
 
+  // Synchroniser les permissions cotation de la session active sans reconnexion
+  const syncAgentPermissionCotation = useCallback((agentId: number, permissionCotation: string) => {
+    setAgent((prev) => {
+      if (!prev || prev.ID !== agentId) return prev;
+      return { ...prev, permission_cotation: permissionCotation };
+    });
+  }, []);
+
+  // Rafraichir periodiquement les permissions de l'agent connecte sans reconnexion
+  useEffect(() => {
+    if (!agent?.ID) return;
+
+    let isMounted = true;
+
+    const refreshConnectedAgentPermissions = async () => {
+      try {
+        const { data, error: dbError } = await supabase
+          .from('AGENTS')
+          .select('*')
+          .eq('ID', agent.ID)
+          .single();
+
+        if (dbError || !data || !isMounted) return;
+
+        setAgent((prev) => {
+          if (!prev || prev.ID !== data.ID) return prev;
+
+          const refreshedAgent = buildAgentFromDb(data);
+          const hasPermissionChanged =
+            normalizePermissionValue(prev.permission) !== normalizePermissionValue(refreshedAgent.permission)
+            || normalizePermissionValue(prev.permission_cotation) !== normalizePermissionValue(refreshedAgent.permission_cotation);
+
+          // Evite tout rerender inutile pour ne pas perturber l'UI
+          if (!hasPermissionChanged) {
+            return prev;
+          }
+
+          return {
+            ...prev,
+            permission: refreshedAgent.permission,
+            permission_cotation: refreshedAgent.permission_cotation,
+          };
+        });
+      } catch (err) {
+        console.error('Erreur lors du rafraichissement des permissions:', err);
+      }
+    };
+
+    refreshConnectedAgentPermissions();
+    const intervalId = window.setInterval(refreshConnectedAgentPermissions, PERMISSION_REFRESH_INTERVAL_MS);
+
+    return () => {
+      isMounted = false;
+      window.clearInterval(intervalId);
+    };
+  }, [agent?.ID, buildAgentFromDb, normalizePermissionValue]);
+
   return (
-    <AuthContext.Provider value={{ agent, loading, signInWithEmail, signOut, error }}>
+    <AuthContext.Provider value={{ agent, loading, signInWithEmail, signOut, syncAgentPermissionCotation, error }}>
       {children}
     </AuthContext.Provider>
   );

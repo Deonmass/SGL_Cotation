@@ -1,24 +1,36 @@
 import { 
+  type LucideIcon,
   ChevronDown, 
   Users, 
   LayoutDashboard, 
-  Search, 
   FileText, 
-  Plus, 
-  Clock, 
-  CheckCircle, 
-  DollarSign, 
-  AlertCircle, 
-  Calendar,
   Settings,
-  Building,
-  Tag,
   UserCheck,
+  Briefcase,
+  Warehouse,
+  Ship,
+  Plane,
+  Truck,
+  Anchor,
   MapPin,
-  CreditCard,
+  Building2,
+  Wrench,
+  Globe,
+  FileArchive,
+  Tags,
+  Ruler,
   LogOut,
   Lock,
   FileSignature,
+  ClipboardList,
+  FileSpreadsheet,
+  CircleDashed,
+  Clock3,
+  Plus,
+  CheckCircle2,
+  XCircle,
+  Ban,
+  Trophy,
   ChevronsLeft,
   ChevronsRight
 } from 'lucide-react';
@@ -36,71 +48,87 @@ interface SidebarProps {
   onToggleCollapse?: () => void;
 }
 
+interface NavSubItem {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  childItems?: NavSubItem[];
+}
+
+interface NavItem {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  subItems?: NavSubItem[];
+}
+
 function Sidebar({ activeMenu, onMenuChange, isCollapsed = false, onToggleCollapse }: SidebarProps) {
   const { agent, signOut } = useAuth();
-  const { canView, canViewInvoiceTab, canManageOwnSignature } = usePermission();
+  const { canView, canManageOwnSignature, hasPermission } = usePermission();
   const [expandedMenus, setExpandedMenus] = useState<string[]>([]);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
 
-  const navItems = [
+  const navItems: NavItem[] = [
     {
-      id: 'dashboard-factures',
+      id: 'dashboard',
       label: 'DASHBOARD',
       icon: LayoutDashboard,
     },
     {
-      id: 'dashboard-ffg',
-      label: 'DASHBOARD FFG',
-      icon: LayoutDashboard,
-    },
-    {
-      id: 'search',
-      label: 'RECHERCHE ',
-      icon: Search,
-    },
-    {
-      id: 'factures',
-      label: 'FACTURES',
-      icon: FileText,
+      id: 'ao-cotation',
+      label: 'COTATION & AO',
+      icon: FileSpreadsheet,
       subItems: [
-        { id: 'factures-new', label: 'Nouvelle facture', icon: Plus },
-        { id: 'factures-pending', label: 'En attente validation DR', icon: Clock },
-        { id: 'factures-pending-dop', label: 'En attente validation DOP', icon: Clock },
-        { id: 'factures-rejected', label: 'Factures Rejetées', icon: AlertCircle },
-        { id: 'factures-overdue', label: 'Factures Echues', icon: Calendar },
-        { id: 'factures-validated', label: 'Validée (bon à payer)', icon: CheckCircle },
-        { id: 'factures-payment-order', label: 'Ordre de paiement', icon: DollarSign },
-        { id: 'factures-paid', label: 'Totalement Payées', icon: DollarSign },
-        { id: 'factures-partially-paid', label: 'Partiellement payées', icon: DollarSign },
+        {
+          id: 'ao-cotations',
+          label: 'Cotations',
+          icon: FileSpreadsheet,
+          childItems: [
+            { id: 'ao-cotations-nouvelle', label: 'Nouvelle cotation', icon: Plus },
+            { id: 'ao-cotations-template', label: 'Template', icon: FileText },
+            { id: 'ao-cotations-all', label: 'All', icon: FileText },
+            { id: 'ao-cotations-demande', label: 'Demande de cotation', icon: Plus },
+            { id: 'ao-cotations-draft', label: 'Draft', icon: CircleDashed },
+            { id: 'ao-cotations-en-attente-validation', label: 'En attente de validation', icon: Clock3 },
+            { id: 'ao-cotations-validee', label: 'Validées', icon: CheckCircle2 },
+            { id: 'ao-cotations-annulee', label: 'Annulées', icon: Ban },
+            { id: 'ao-cotations-gagnee', label: 'Gagnées', icon: Trophy },
+          ],
+        },
+        { id: 'ao-appels-offres', label: "Appels d'offres", icon: ClipboardList },
       ],
     },
     {
-      id: 'factures-ffg',
-      label: 'FACTURES FFG',
-      icon: FileText,
-      subItems: [
-        { id: 'factures-ffg-new', label: 'Nouvelle facture', icon: Plus },
-        { id: 'factures-ffg-pending', label: 'En attente validation DR', icon: Clock },
-        { id: 'factures-ffg-pending-dop', label: 'En attente validation DOP', icon: Clock },
-        { id: 'factures-ffg-rejected', label: 'Factures Rejetées', icon: AlertCircle },
-        { id: 'factures-ffg-overdue', label: 'Factures Echues', icon: Calendar },
-        { id: 'factures-ffg-validated', label: 'Validée (bon à payer)', icon: CheckCircle },
-        { id: 'factures-ffg-payment-order', label: 'Ordre de paiement', icon: DollarSign },
-        { id: 'factures-ffg-paid', label: 'Totalement Payées', icon: DollarSign },
-        { id: 'factures-ffg-partially-paid', label: 'Partiellement payées', icon: DollarSign },
-      ],
-    },
-    {
-      id: 'parameters',
-      label: 'PARAMETTRES',
+      id: 'configurations',
+      label: 'CONFIGURATION',
       icon: Settings,
       subItems: [
-        { id: 'parameters-suppliers', label: 'Fournisseurs', icon: Building },
-        { id: 'parameters-charges', label: 'Types de charges', icon: Tag },
-        { id: 'parameters-centres', label: 'Centres de coût', icon: MapPin },
-        { id: 'parameters-caisses', label: 'Caisses', icon: Building },
-        { id: 'parameters-comptes', label: 'Comptes', icon: CreditCard },
+        { id: 'config-clients', label: 'Clients', icon: Briefcase },
+        { id: 'config-terminaux', label: 'Terminaux', icon: Warehouse },
+        { id: 'config-entrepot-aeroportuaire', label: 'Entrepot Aeroportuaire', icon: Warehouse },
+        { id: 'config-lignes-maritimes', label: 'Lignes Maritimes', icon: Ship },
+        { id: 'config-compagnie-aerienne', label: 'Compagnie Aerienne', icon: Plane },
+        { id: 'config-transporteurs', label: 'Transporteurs', icon: Truck },
+        { id: 'config-ports', label: 'Ports', icon: Anchor },
+        { id: 'config-points-entree', label: "Points d'entree", icon: MapPin },
+        { id: 'config-bureau-douane', label: 'Bureau douane', icon: Building2 },
+        { id: 'config-services', label: 'Services', icon: Wrench },
+        { id: 'config-regions', label: 'Regions', icon: Globe },
+        { id: 'config-shipping-documents', label: 'Shipping Documents', icon: FileArchive },
+        {
+          id: 'config-params-cotation',
+          label: 'Params Cotation',
+          icon: Settings,
+          childItems: [
+            { id: 'config-cotation-headers', label: 'Header', icon: FileText },
+            { id: 'config-cotation-type-conteneur', label: 'Type de conteneur', icon: Briefcase },
+            { id: 'config-cotation-code-additionnel', label: 'Code additionnel', icon: Tags },
+            { id: 'config-cotation-notes', label: 'Notes', icon: FileText },
+          ],
+        },
+        { id: 'labels-libelles', label: 'Libelles', icon: Tags },
+        { id: 'labels-uom', label: 'UOM', icon: Ruler },
       ],
     },
     {
@@ -108,7 +136,7 @@ function Sidebar({ activeMenu, onMenuChange, isCollapsed = false, onToggleCollap
       label: 'UTILISATEURS',
       icon: Users,
       subItems: [
-        { id: 'parameters-agents', label: 'Utilisateurs', icon: UserCheck },
+        { id: 'users', label: 'Utilisateurs', icon: UserCheck },
         { id: 'users-logs', label: 'LOGs', icon: FileText },
       ],
     },
@@ -134,6 +162,26 @@ function Sidebar({ activeMenu, onMenuChange, isCollapsed = false, onToggleCollap
 
   const isExpanded = (id: string) => {
     return expandedMenus.includes(id);
+  };
+  const canViewCotationChildMenu = (childId: string) => {
+    const permissionByMenu: Record<string, string> = {
+      'ao-cotations-nouvelle': 'creer',
+      'ao-cotations-template': 'voir_template',
+      'ao-cotations-all': 'voir_menu_all',
+      'ao-cotations-demande': 'voir_menu_demande',
+      'ao-cotations-draft': 'voir_menu_draft',
+      'ao-cotations-en-attente-validation': 'voir_menu_attente_validation',
+      'ao-cotations-validee': 'voir_menu_validees',
+      'ao-cotations-annulee': 'voir_menu_annulees',
+      'ao-cotations-gagnee': 'voir_menu_gagnees',
+    };
+    const action = permissionByMenu[childId];
+    if (!action) return true;
+    return (
+      hasPermission('ao-cotations', action) ||
+      hasPermission('ao-cotation', action) ||
+      hasPermission('paramettre', action)
+    );
   };
 
   const iconTooltip = (label: string) => (
@@ -427,7 +475,11 @@ function Sidebar({ activeMenu, onMenuChange, isCollapsed = false, onToggleCollap
         }
 
         // Vérifier le mot de passe actuel
-        const password = (agentData as any)['mot de passe'];
+        const password = (agentData as Record<string, string | undefined>)['mot de passe'];
+        if (!password) {
+          Swal.fire('Erreur', 'Mot de passe introuvable pour ce compte', 'error');
+          return;
+        }
         const isPasswordValid = await bcryptjs.compare(formValues.currentPassword, password);
 
         if (!isPasswordValid) {
@@ -475,17 +527,17 @@ function Sidebar({ activeMenu, onMenuChange, isCollapsed = false, onToggleCollap
           </div>
           {!isCollapsed && (
             <div>
-              <h1 className="text-lg font-bold tracking-tight">PMD</h1>
+              <h1 className="text-lg font-bold tracking-tight">SGL Cotation</h1>
               <p className="text-xs text-slate-400 font-medium">Dashboard</p>
             </div>
           )}
         </div>
       </div>
 
-      {/* Toggle sur la séparation droite (position demandée) */}
+      {/* Toggle latéral propre et centré */}
       <button
         onClick={onToggleCollapse}
-        className="absolute top-20 -right-3 h-10 w-7 rounded-r-md bg-slate-800 border border-slate-500 border-l-0 text-slate-200 hover:text-white hover:bg-slate-700 transition z-[200] shadow-2xl ring-1 ring-black/30 flex items-center justify-center"
+        className="absolute right-0 top-1/2 z-20 flex h-8 w-8 -translate-y-1/2 translate-x-1/2 items-center justify-center rounded-full border border-slate-500 bg-slate-800 text-slate-200 shadow-xl transition hover:bg-slate-700 hover:text-white"
         title={isCollapsed ? 'Afficher le menu' : 'Réduire le menu'}
       >
         {isCollapsed ? <ChevronsRight size={15} /> : <ChevronsLeft size={15} />}
@@ -499,40 +551,36 @@ function Sidebar({ activeMenu, onMenuChange, isCollapsed = false, onToggleCollap
 
           // Mapping des couleurs sombres et fines pour chaque menu
           const menuColorMap: { [key: string]: { bar: string; accent: string; activeBg: string } } = {
-            'dashboard-factures': { bar: 'bg-blue-600', accent: 'text-blue-400', activeBg: 'bg-blue-700' },
-            'dashboard-ffg': { bar: 'bg-cyan-600', accent: 'text-cyan-400', activeBg: 'bg-cyan-700' },
-            'search': { bar: 'bg-purple-600', accent: 'text-purple-400', activeBg: 'bg-purple-700' },
-            'factures': { bar: 'bg-red-600', accent: 'text-red-400', activeBg: 'bg-red-700' },
-            'factures-ffg': { bar: 'bg-fuchsia-600', accent: 'text-fuchsia-400', activeBg: 'bg-fuchsia-700' },
-            'parameters': { bar: 'bg-amber-600', accent: 'text-amber-400', activeBg: 'bg-amber-700' },
-            'users': { bar: 'bg-emerald-600', accent: 'text-emerald-400', activeBg: 'bg-emerald-700' }
+            'dashboard': { bar: 'bg-blue-600', accent: 'text-blue-400', activeBg: 'bg-blue-700' },
+            'configurations': { bar: 'bg-amber-600', accent: 'text-amber-400', activeBg: 'bg-amber-700' },
+            'users': { bar: 'bg-emerald-600', accent: 'text-emerald-400', activeBg: 'bg-emerald-700' },
+            'ao-cotation': { bar: 'bg-violet-600', accent: 'text-violet-400', activeBg: 'bg-violet-700' }
           };
 
           const menuColor = menuColorMap[item.id] || { bar: 'bg-slate-600', accent: 'text-slate-400', activeBg: 'bg-slate-700' };
 
           // Vérifier les permissions pour chaque menu principal
           const itemPermissionMap: { [key: string]: string } = {
-            'dashboard-factures': 'dashboard',
-            'dashboard-ffg': 'dashboard_ffg',
-            'search': 'recherche',
-            'factures': 'factures',
-            'factures-ffg': 'factures_ffg',
-            'parameters': 'paramettre',
-            'users': 'utilisateurs'
+            'dashboard': 'dashboard',
+            'configurations': 'paramettre',
+            'users': 'utilisateurs',
+            'ao-cotation': 'paramettre'
           };
 
           const requiredPermission = itemPermissionMap[item.id];
-          if (requiredPermission && !canView(requiredPermission)) {
+          const canViewAoGroup =
+            canView('ao-cotations') || canView('ao-appels-offres');
+          if (item.id === 'ao-cotation' && !canViewAoGroup) {
+            return null;
+          }
+          if (requiredPermission && item.id !== 'ao-cotation' && !canView(requiredPermission)) {
             return null; // Masquer cet élément si pas de permission
           }
 
           if (item.subItems) {
             return (
-              <>
-                {item.id === 'users' && (
-                  <div className="my-4 border-t border-slate-600/20"></div>
-                )}
-                <div key={item.id} className="mb-2 group/menu relative">
+              <div key={item.id}>
+                <div className="mb-2 group/menu relative">
                   <button
                     onClick={() => {
                       toggleMenu(item.id);
@@ -567,45 +615,87 @@ function Sidebar({ activeMenu, onMenuChange, isCollapsed = false, onToggleCollap
                     <div className={`${isCollapsed ? 'mt-1 space-y-1' : 'ml-2 mt-2 space-y-1'} animate-in slide-in-from-top-1 duration-300`}>
                       {item.subItems.map((subItem) => {
                         const SubIcon = subItem.icon;
+                        const isChildGroupOpen = isExpanded(`sub-${subItem.id}`);
                         
-                        // Mapper les sous-menus aux permissions
-                        const subItemPermissionMap: { [key: string]: string } = {
-                          'factures-new': 'factures',
-                          'factures-pending': 'factures_pending_dr',
-                          'factures-pending-dop': 'factures_pending_dop',
-                          'factures-pending-dq': 'factures_pending_dq',
-                          'factures-rejected': 'factures_rejected',
-                          'factures-overdue': 'factures_overdue',
-                          'factures-validated': 'factures_validated',
-                          'factures-payment-order': 'factures_payment_order',
-                          'factures-paid': 'factures_paid',
-                          'factures-partially-paid': 'factures_partially_paid',
-                          'factures-ffg-new': 'factures_ffg',
-                          'factures-ffg-pending': 'factures_ffg_pending_dr',
-                          'factures-ffg-pending-dop': 'factures_ffg_pending_dop',
-                          'factures-ffg-rejected': 'factures_ffg_rejected',
-                          'factures-ffg-overdue': 'factures_ffg_overdue',
-                          'factures-ffg-validated': 'factures_ffg_validated',
-                          'factures-ffg-payment-order': 'factures_ffg_payment_order',
-                          'factures-ffg-paid': 'factures_ffg_paid',
-                          'factures-ffg-partially-paid': 'factures_ffg_partially_paid',
-                          'parameters-suppliers': 'fournisseurs',
-                          'parameters-charges': 'charges',
-                          'parameters-centres': 'centres',
-                          'parameters-caisses': 'caisses',
-                          'parameters-comptes': 'comptes',
-                          'users-logs': 'logs',
-                        };
+                        // Règle dynamique: tout nouveau sous-menu config/labels est automatiquement protégé
+                        const requiredSubPermission =
+                          subItem.id === 'users-logs'
+                            ? 'logs'
+                            : (subItem.id === 'ao-cotations')
+                              ? 'ao-cotations'
+                            : (subItem.id.startsWith('ao-cotations-'))
+                              ? 'ao-cotations'
+                            : (subItem.id === 'ao-appels-offres')
+                              ? 'ao-appels-offres'
+                            : (subItem.id.startsWith('config-') || subItem.id.startsWith('labels-'))
+                              ? 'paramettre'
+                              : undefined;
 
-                        const requiredSubPermission = subItemPermissionMap[subItem.id];
-                        
-                        // Pour les onglets de factures, utiliser canViewInvoiceTab au lieu de canView
-                        if ((item.id === 'factures' || item.id === 'factures-ffg') && (subItem.id === 'factures-pending' || subItem.id === 'factures-pending-dop' || subItem.id === 'factures-pending-dq' || subItem.id === 'factures-ffg-pending' || subItem.id === 'factures-ffg-pending-dop')) {
-                          if (!canViewInvoiceTab(subItem.id)) {
-                            return null; // Masquer cet onglet si pas de permission pour la région
-                          }
-                        } else if (requiredSubPermission && !canView(requiredSubPermission)) {
+                        const canViewAoSubItem =
+                          (subItem.id === 'ao-cotations' || subItem.id === 'ao-appels-offres')
+                            ? canView(requiredSubPermission || '')
+                            : true;
+
+                        if (requiredSubPermission && !canViewAoSubItem) {
                           return null; // Masquer ce sous-élément si pas de permission
+                        }
+
+                        if (subItem.childItems?.length) {
+                          return (
+                            <div key={subItem.id}>
+                              <button
+                                onClick={() => toggleMenu(`sub-${subItem.id}`)}
+                                className={`w-full flex items-center ${isCollapsed ? 'justify-center px-2' : 'gap-3 px-4'} py-2.5 rounded-lg text-xs transition-all duration-300 ease-out group relative hover:scale-[1.06] active:scale-[0.98] ${
+                                  'text-slate-400 hover:text-slate-200'
+                                }`}
+                              >
+                                <div className={`absolute left-0 top-0 bottom-0 ${isCollapsed ? 'w-0.5' : 'w-px'} ${menuColor.bar} transition-all duration-300 ease-out`}></div>
+                                <SubIcon size={15} className="flex-shrink-0 transition-colors duration-300 ease-out group-hover:text-violet-300" />
+                                {!isCollapsed && (
+                                  <span className="flex-1 text-left relative">
+                                    {subItem.label}
+                                  </span>
+                                )}
+                                {!isCollapsed && (
+                                  <ChevronDown
+                                    size={14}
+                                    className={`transition-transform duration-300 ease-out flex-shrink-0 ${isChildGroupOpen ? 'rotate-180' : ''}`}
+                                  />
+                                )}
+                              </button>
+                              {isChildGroupOpen && (
+                                <div className={`${isCollapsed ? 'mt-1 space-y-1' : 'ml-4 mt-1 space-y-1'} animate-in slide-in-from-top-1 duration-300`}>
+                                  {subItem.childItems.map((childItem) => {
+                                    const ChildIcon = childItem.icon;
+                                    if (subItem.id === 'ao-cotations' && !canViewCotationChildMenu(childItem.id)) {
+                                      return null;
+                                    }
+                                    return (
+                                      <button
+                                        key={childItem.id}
+                                        onClick={() => handleMenuClick(childItem.id)}
+                                        className={`w-full flex items-center ${isCollapsed ? 'justify-center px-2' : 'gap-3 px-4'} py-2 rounded-lg text-xs transition-all duration-300 ease-out group relative hover:scale-[1.05] active:scale-[0.98] ${
+                                          isSubMenuActive(childItem.id)
+                                            ? `${menuColor.activeBg} text-white font-semibold`
+                                            : 'text-slate-400 hover:text-slate-200'
+                                        }`}
+                                      >
+                                        <div className={`absolute left-0 top-0 bottom-0 ${isCollapsed ? 'w-0.5' : 'w-px'} ${menuColor.bar} transition-all duration-300 ease-out`}></div>
+                                        <ChildIcon size={14} className={`flex-shrink-0 transition-colors duration-300 ease-out ${isSubMenuActive(childItem.id) ? menuColor.accent : 'group-hover:text-violet-300'}`} />
+                                        {isCollapsed && iconTooltip(childItem.label)}
+                                        {!isCollapsed && (
+                                          <span className="flex-1 text-left relative">
+                                            {childItem.label}
+                                            <span className="absolute -bottom-1 left-0 h-px w-0 bg-gradient-to-r from-red-400 via-red-500 to-rose-500 shadow-[0_0_10px_rgba(239,68,68,0.75)] transition-all duration-300 ease-out group-hover:w-full"></span>
+                                          </span>
+                                        )}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          );
                         }
                         
                         return (
@@ -638,7 +728,7 @@ function Sidebar({ activeMenu, onMenuChange, isCollapsed = false, onToggleCollap
                     </div>
                   )}
                 </div>
-              </>
+              </div>
             );
           }
 

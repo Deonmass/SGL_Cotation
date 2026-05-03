@@ -51,6 +51,7 @@ export interface Agent {
   statut: 'Actif' | 'Inactif';
   Mot_de_passe?: string;
   permission?: Record<string, unknown>;
+  permission_cotation?: string | Record<string, unknown> | null;
   Date_creation?: string;
 }
 

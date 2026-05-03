@@ -3,65 +3,63 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { usePermission } from './hooks/usePermission';
 import Sidebar from './components/Sidebar';
 import Dashboard from './pages/Dashboard';
-import SearchPage from './pages/SearchPage';
-import InvoicesPage from './pages/InvoicesPage';
-import ParametersPage from './pages/ParametersPage';
+import Dashboard2 from './pages/Dashboard2';
 import UsersPage from './pages/UsersPage';
-import InvoiceForm from './components/InvoiceForm';
 import LoginPage from './pages/LoginPage';
 import ToastContainer from './components/ToastContainer';
-import ValidationPage from './pages/ValidationPage';
-import PaiementsPage from './pages/PaiementsPage';
-import PaymentOrdersPage from './pages/PaymentOrdersPage';
 import { useBackgroundRealtimeSync } from './hooks/useBackgroundRealtimeSync';
 import ProfileSignaturePage from './pages/ProfileSignaturePage';
 import LogsPage from './pages/LogsPage';
+import ConfigurationsPage from './pages/ConfigurationsPage';
+import CotationsManagementPage from './pages/CotationsManagementPage';
+import AppelsOffresManagementPage from './pages/AppelsOffresManagementPage';
+import CotationTemplatePage from './pages/CotationTemplatePage';
 
 // Menu labels mapping
 const menuLabels: { [key: string]: string } = {
   dashboard: 'Dashboard',
-  'dashboard-factures': 'Factures',
-  'dashboard-liquidation': 'Bulletin de liquidation',
-  'dashboard-ffg': 'Dashboard frais généraux',
-  search: 'Recherche avancée',
-  'factures-new': 'Nouvelle facture',
-  'factures-all': 'Factures',
-  'factures-pending': 'En attente validation DR',
-  'factures-pending-dop': 'En attente validation DOP',
-  'factures-pending-dq': 'En attente validation DQ',
-  'factures-validated': 'Validée (bon à payer)',
-  'factures-paid': 'Payé',
-  'factures-partially-paid': 'Partiellement payé',
-  'factures-rejected': 'Rejeté',
-  'factures-overdue': 'Facture Echues',
-  'factures-payment-order': 'Ordres de Paiement',
-  'factures-ffg-new': 'Nouvelle facture FFG',
-  'factures-ffg-pending': 'En attente validation DR - FFG',
-  'factures-ffg-pending-dop': 'En attente validation DOP - FFG',
-  'factures-ffg-validated': 'Validée (bon à payer) - FFG',
-  'factures-ffg-payment-order': 'Ordres de Paiement - FFG',
-  'factures-ffg-paid': 'Payé - FFG',
-  'factures-ffg-partially-paid': 'Partiellement payé - FFG',
-  'factures-ffg-rejected': 'Rejeté - FFG',
-  'factures-ffg-overdue': 'Facture Echues - FFG',
-  parameters: 'Paramètres',
-  'parameters-suppliers': 'Fournisseurs',
-  'parameters-charges': 'Types de charges',
-  'parameters-agents': 'Agents',
-  'parameters-centres': 'Centres de coût',
-  'parameters-caisses': 'Caisses',
-  'parameters-comptes': 'Comptes',
+  'dashboard-2': 'Dashboard 2',
+  configurations: 'Configurations',
+  'config-clients': 'Clients',
+  'config-terminaux': 'Terminaux',
+  'config-entrepot-aeroportuaire': 'Entrepot Aeroportuaire',
+  'config-lignes-maritimes': 'Lignes Maritimes',
+  'config-compagnie-aerienne': 'Compagnie Aerienne',
+  'config-transporteurs': 'Transporteurs',
+  'config-ports': 'Ports',
+  'config-points-entree': "Points d'entree",
+  'config-bureau-douane': 'Bureau douane',
+  'config-services': 'Services',
+  'config-regions': 'Regions',
+  'config-shipping-documents': 'Shipping Documents',
+  'config-cotation-headers': 'Header',
+  'config-cotation-type-conteneur': 'Type de conteneur',
+  'config-cotation-code-additionnel': 'Code additionnel',
+  'config-cotation-notes': 'Notes',
+  'labels-management': 'Gestion des libelles',
+  'labels-libelles': 'Libelles',
+  'labels-uom': 'UOM',
   users: 'Utilisateurs',
   'profile-signature': 'Ma signature',
   'users-logs': 'LOGs',
+  'ao-cotations': 'Cotations',
+  'ao-cotations-nouvelle': 'Cotations - Nouvelle cotation',
+  'ao-cotations-template': 'Template des cotations',
+  'ao-cotations-all': 'Cotations - All',
+  'ao-cotations-demande': 'Cotations - Demande de cotation',
+  'ao-cotations-draft': 'Cotations - Draft',
+  'ao-cotations-en-attente-validation': 'Cotations - En attente de validation',
+  'ao-cotations-validee': 'Cotations - Validées',
+  'ao-cotations-rejetee': 'Cotations - Rejetées',
+  'ao-cotations-annulee': 'Cotations - Annulées',
+  'ao-cotations-gagnee': 'Cotations - Gagnées',
+  'ao-appels-offres': "Appels d'offres",
 };
 
 function AppContent() {
   const [activeMenu, setActiveMenu] = useState('dashboard');
-  const [showInvoiceForm, setShowInvoiceForm] = useState(false);
-  const [invoiceFormScope, setInvoiceFormScope] = useState<'operationnel' | 'frais-generaux'>('operationnel');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const { canView, canCreate, canEdit, canDelete, canManageOwnSignature } = usePermission();
+  const { canView, canManageOwnSignature } = usePermission();
   useBackgroundRealtimeSync();
 
   const getMenuTitle = (menu: string): string => {
@@ -69,134 +67,66 @@ function AppContent() {
   };
 
   const renderPage = () => {
-    // Vérifier les permissions pour chaque page
-    const menuPermissionMap: { [key: string]: string | null } = {
-      'dashboard': 'dashboard',
-      'dashboard-factures': 'dashboard',
-      'dashboard-liquidation': 'dashboard',
-      'dashboard-ffg': 'dashboard_ffg',
-      'search': 'recherche',
-      'factures-new': 'factures',
-      'factures-all': 'factures',
-      'factures-pending': 'factures_pending_dr',
-      'factures-pending-dop': 'factures_pending_dop',
-      'factures-pending-dq': 'factures_pending_dq',
-      'factures-validated': 'factures_validated',
-      'factures-paid': 'factures_paid',
-      'factures-partially-paid': 'factures_partially_paid',
-      'factures-rejected': 'factures_rejected',
-      'factures-overdue': 'factures_overdue',
-      'factures-payment-order': 'factures_payment_order',
-      'factures-ffg-new': 'factures_ffg',
-      'factures-ffg-pending': 'factures_ffg_pending_dr',
-      'factures-ffg-pending-dop': 'factures_ffg_pending_dop',
-      'factures-ffg-validated': 'factures_ffg_validated',
-      'factures-ffg-paid': 'factures_ffg_paid',
-      'factures-ffg-partially-paid': 'factures_ffg_partially_paid',
-      'factures-ffg-rejected': 'factures_ffg_rejected',
-      'factures-ffg-overdue': 'factures_ffg_overdue',
-      'factures-ffg-payment-order': 'factures_ffg_payment_order',
-      'parameters': 'paramettre',
-      'parameters-suppliers': 'fournisseurs',
-      'parameters-charges': 'charges',
-      'parameters-agents': 'utilisateurs',
-      'parameters-centres': 'centres',
-      'parameters-caisses': 'caisses',
-      'parameters-comptes': 'comptes',
-      'users': 'utilisateurs',
-      'users-logs': 'logs',
-      'profile-signature': null
+    // Règles dynamiques: tout nouveau menu config/labels hérite automatiquement de "paramettre"
+    const getRequiredPermission = (menu: string): string | null => {
+      if (menu === 'profile-signature') return null;
+      if (menu === 'dashboard') return 'dashboard';
+      if (menu === 'dashboard-2') return 'dashboard';
+      if (menu === 'users') return 'utilisateurs';
+      if (menu === 'users-logs') return 'logs';
+      if (menu === 'ao-cotations') return 'ao-cotations';
+      if (menu.startsWith('ao-cotations-')) return 'ao-cotations';
+      if (menu === 'ao-appels-offres') return 'ao-appels-offres';
+      if (menu === 'configurations' || menu === 'labels-management' || menu.startsWith('config-') || menu.startsWith('labels-')) {
+        return 'paramettre';
+      }
+      return null;
     };
 
-    const requiredPermission = menuPermissionMap[activeMenu];
+    const requiredPermission = getRequiredPermission(activeMenu);
     
     // Si une permission est requise et l'utilisateur ne l'a pas, retourner au dashboard
     if (activeMenu === 'profile-signature' && !canManageOwnSignature()) {
-      return <Dashboard activeMenu="dashboard" menuTitle={getMenuTitle('dashboard')} invoiceTypeScope="operationnel" />;
+      return <Dashboard activeMenu="dashboard" menuTitle={getMenuTitle('dashboard')} onMenuChange={handleMenuChange} />;
     }
-    if (requiredPermission && !canView(requiredPermission)) {
-      return <Dashboard activeMenu="dashboard" menuTitle={getMenuTitle('dashboard')} invoiceTypeScope="operationnel" />;
+    const hasAoAccess =
+      canView('paramettre') || canView('ao-cotations') || canView('ao-appels-offres');
+    if ((activeMenu === 'ao-cotations' || activeMenu.startsWith('ao-cotations-') || activeMenu === 'ao-appels-offres') && !hasAoAccess) {
+      return <Dashboard activeMenu="dashboard" menuTitle={getMenuTitle('dashboard')} onMenuChange={handleMenuChange} />;
     }
-
-    // New Invoice Modal
-    if (activeMenu === 'factures-new' || activeMenu === 'factures-ffg-new') {
-      return null;
-    }
-
-    // Dashboard pages
-    if (activeMenu === 'dashboard' || activeMenu === 'dashboard-factures' || activeMenu === 'dashboard-liquidation') {
-      return <Dashboard activeMenu={activeMenu} menuTitle={getMenuTitle(activeMenu)} invoiceTypeScope="operationnel" />;
-    }
-    if (activeMenu === 'dashboard-ffg') {
-      return <Dashboard activeMenu={activeMenu} menuTitle={getMenuTitle(activeMenu)} invoiceTypeScope="frais-generaux" />;
+    const isAoMenu = activeMenu === 'ao-cotations' || activeMenu.startsWith('ao-cotations-') || activeMenu === 'ao-appels-offres';
+    if (requiredPermission && !isAoMenu && !canView(requiredPermission)) {
+      return <Dashboard activeMenu="dashboard" menuTitle={getMenuTitle('dashboard')} onMenuChange={handleMenuChange} />;
     }
 
-    // Search page
-    if (activeMenu === 'search') {
-      return <SearchPage activeMenu={activeMenu} menuTitle={getMenuTitle(activeMenu)} invoiceTypeScope="operationnel" />;
+    if (activeMenu === 'dashboard') {
+      return <Dashboard activeMenu={activeMenu} menuTitle={getMenuTitle(activeMenu)} onMenuChange={handleMenuChange} />;
+    }
+    if (activeMenu === 'dashboard-2') {
+      return <Dashboard2 menuTitle={getMenuTitle(activeMenu)} onMenuChange={handleMenuChange} />;
     }
 
-    // Invoices
-    if (activeMenu === 'factures-all') {
-      return <InvoicesPage filterType="all" activeMenu={activeMenu} menuTitle={getMenuTitle(activeMenu)} onMenuChange={handleMenuChange} />;
+    if (activeMenu.startsWith('config-') || activeMenu.startsWith('labels-') || activeMenu === 'configurations' || activeMenu === 'labels-management') {
+      return <ConfigurationsPage activeMenu={activeMenu} menuTitle={getMenuTitle(activeMenu)} />;
     }
-    if (activeMenu === 'factures-pending' || activeMenu === 'factures-pending-dop' || activeMenu === 'factures-pending-dq') {
-      return <ValidationPage activeMenu={activeMenu} menuTitle={getMenuTitle(activeMenu)} invoiceTypeScope="operationnel" />;
+    if (activeMenu === 'ao-cotations-nouvelle') {
+      return (
+        <CotationsManagementPage
+          activeMenu="ao-cotations-nouvelle"
+          autoOpenCreate
+          menuTitle={getMenuTitle('ao-cotations')}
+          onNavigateMenu={handleMenuChange}
+        />
+      );
     }
-    if (activeMenu === 'factures-validated' || activeMenu === 'factures-rejected' || activeMenu === 'factures-overdue') {
-      return <ValidationPage activeMenu={activeMenu} menuTitle={getMenuTitle(activeMenu)} invoiceTypeScope="operationnel" />;
+    if (activeMenu === 'ao-cotations-template') {
+      return <CotationTemplatePage menuTitle={getMenuTitle(activeMenu)} onNavigateMenu={handleMenuChange} />;
     }
-    if (activeMenu === 'factures-paid' || activeMenu === 'factures-partially-paid') {
-      return <PaiementsPage activeMenu={activeMenu} menuTitle={getMenuTitle(activeMenu)} onMenuChange={handleMenuChange} invoiceTypeScope="operationnel" />;
+    if (activeMenu === 'ao-cotations' || activeMenu.startsWith('ao-cotations-')) {
+      return <CotationsManagementPage activeMenu={activeMenu} menuTitle={getMenuTitle(activeMenu)} onNavigateMenu={handleMenuChange} />;
     }
-    if (activeMenu === 'factures-ffg-pending' || activeMenu === 'factures-ffg-pending-dop') {
-      return <ValidationPage activeMenu={activeMenu} menuTitle={getMenuTitle(activeMenu)} invoiceTypeScope="frais-generaux" />;
-    }
-    if (activeMenu === 'factures-ffg-validated' || activeMenu === 'factures-ffg-rejected' || activeMenu === 'factures-ffg-overdue') {
-      return <ValidationPage activeMenu={activeMenu} menuTitle={getMenuTitle(activeMenu)} invoiceTypeScope="frais-generaux" />;
-    }
-    if (activeMenu === 'factures-ffg-paid' || activeMenu === 'factures-ffg-partially-paid') {
-      return <PaiementsPage activeMenu={activeMenu} menuTitle={getMenuTitle(activeMenu)} onMenuChange={handleMenuChange} invoiceTypeScope="frais-generaux" />;
-    }
-
-    // Payment Orders
-    if (activeMenu === 'factures-payment-order') {
-      return <PaymentOrdersPage />;
-    }
-    if (activeMenu === 'factures-ffg-payment-order') {
-      return <PaymentOrdersPage />;
-    }
-
-    // Default to all invoices for factures menu
-    if (activeMenu.startsWith('factures-ffg')) {
-      return <InvoicesPage filterType="all" activeMenu={activeMenu} menuTitle={getMenuTitle(activeMenu)} onMenuChange={handleMenuChange} />;
-    }
-
-    if (activeMenu.startsWith('factures')) {
-      return <InvoicesPage filterType="all" activeMenu={activeMenu} menuTitle={getMenuTitle(activeMenu)} onMenuChange={handleMenuChange} />;
-    }
-
-    // Parameters
-    if (activeMenu === 'parameters-suppliers') {
-      return <ParametersPage subMenu="suppliers" activeMenu={activeMenu} menuTitle={getMenuTitle(activeMenu)} />;
-    }
-    if (activeMenu === 'parameters-charges') {
-      return <ParametersPage subMenu="charges" activeMenu={activeMenu} menuTitle={getMenuTitle(activeMenu)} />;
-    }
-    if (activeMenu === 'parameters-agents') {
-      return <UsersPage activeMenu={activeMenu} menuTitle={getMenuTitle(activeMenu)} />;
-    }
-    if (activeMenu === 'parameters-centres') {
-      return <ParametersPage subMenu="centres" activeMenu={activeMenu} menuTitle={getMenuTitle(activeMenu)} />;
-    }
-    if (activeMenu === 'parameters-caisses') {
-      return <ParametersPage subMenu="caisses" activeMenu={activeMenu} menuTitle={getMenuTitle(activeMenu)} />;
-    }
-    if (activeMenu === 'parameters-comptes') {
-      return <ParametersPage subMenu="comptes" activeMenu={activeMenu} menuTitle={getMenuTitle(activeMenu)} />;
-    }
-    if (activeMenu === 'parameters') {
-      return <ParametersPage activeMenu={activeMenu} menuTitle={getMenuTitle(activeMenu)} />;
+    if (activeMenu === 'ao-appels-offres') {
+      return <AppelsOffresManagementPage menuTitle={getMenuTitle(activeMenu)} />;
     }
 
     // Users
@@ -211,31 +141,11 @@ function AppContent() {
     }
 
     // Default
-    return <Dashboard activeMenu={activeMenu} menuTitle={getMenuTitle(activeMenu)} />;
+    return <Dashboard activeMenu="dashboard" menuTitle={getMenuTitle('dashboard')} onMenuChange={handleMenuChange} />;
   };
 
   const handleMenuChange = (menu: string) => {
-    if (menu === 'factures-new' || menu === 'factures-ffg-new') {
-      // Vérifier la permission avant d'ouvrir le formulaire
-      if (canCreate('factures')) {
-        setShowInvoiceForm(true);
-        setInvoiceFormScope(menu === 'factures-ffg-new' ? 'frais-generaux' : 'operationnel');
-      }
-    } else {
-      setShowInvoiceForm(false);
-    }
     setActiveMenu(menu);
-  };
-
-  const handleInvoiceSubmit = (formData: any) => {
-    console.log('Invoice submitted:', formData);
-    setShowInvoiceForm(false);
-    setActiveMenu('dashboard');
-  };
-
-  const handleInvoiceCancel = () => {
-    setShowInvoiceForm(false);
-    setActiveMenu('dashboard');
   };
 
   return (
@@ -261,15 +171,6 @@ function AppContent() {
         {renderPage()}
       </div>
 
-      {/* Invoice Form Modal */}
-      {showInvoiceForm && (
-        <InvoiceForm
-          onSubmit={handleInvoiceSubmit}
-          onCancel={handleInvoiceCancel}
-          invoiceTypeScope={invoiceFormScope}
-        />
-      )}
-      
       {/* Toast Container */}
       <ToastContainer />
     </div>
