@@ -54,3 +54,22 @@ table {
   animation: fadeIn 0.3s ease-out forwards;
 }
 
+/* Reflet animé sur la barre de progression checklist */
+@keyframes checklist-fill-shine {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translateX(200%);
+    opacity: 0;
+  }
+}
+
+.animate-checklist-fill-shine {
+  animation: checklist-fill-shine 2.2s ease-in-out infinite;
+}
+

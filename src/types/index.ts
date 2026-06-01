@@ -62,3 +62,19 @@ export interface StatData {
   color: string;
   bgColor: string;
 }
+
+export interface AO {
+  ID?: number;
+  Numero: string;
+  Client: string;
+  type: string;
+  titre: string;
+  "Date reception": string | null;
+  "Date limite": string | null;
+  "Date envoi": string | null;
+  "Reference mail": string;
+  "BID manager": string;
+  "fichier attaché": unknown[] | null;
+  "fichier soumis": unknown[] | null;
+  commentaire: string;
+}

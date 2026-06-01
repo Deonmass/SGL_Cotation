@@ -27,6 +27,13 @@ export interface CotationNotificationPayload {
   validatorLevel2Email?: string;
   recipients: string[];
   rejectReason?: string;
+  aoNumber?: string;
+  aoClient?: string;
+  aoType?: string;
+  aoTitle?: string;
+  dateReception?: string;
+  dateLimite?: string;
+  commentaire?: string;
 }
 
 const normalizeEmail = (value?: string): string => String(value || '').trim().toLowerCase();

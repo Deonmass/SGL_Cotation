@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fiche Financiere</title>
+    <style>
+      body { font-family: Arial, sans-serif; margin: 16px; color: #111827; }
+      .header { border: 1px solid #d1d5db; border-radius: 8px; overflow: hidden; margin-bottom: 12px; }
+      .title { background: #c53837; color: white; font-weight: 700; text-align: center; padding: 8px; }
+      .meta { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; }
+      .meta .cell { border-top: 1px solid #e5e7eb; border-right: 1px solid #e5e7eb; padding: 6px; font-size: 12px; }
+      .meta .cell:last-child { border-right: 0; }
+      .meta .label { color: #6b7280; font-size: 10px; margin-bottom: 2px; }
+      table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+      th, td { border: 1px solid #d1d5db; padding: 4px 6px; }
+      th { background: #f3f4f6; text-align: left; }
+      .num { text-align: right; white-space: nowrap; }
+      .buy-col { background: #eef2ff; }
+      .summary { margin-top: 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .summary .box { border: 1px solid #d1d5db; padding: 8px; }
+      .summary .k { font-size: 10px; color: #6b7280; margin-bottom: 2px; }
+      .summary .v { font-size: 13px; font-weight: 700; }
+      .summary .total { background: #be123c; color: white; }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <div class="title">FICHE FINANCIERE DOSSIER</div>
+      <div class="meta">
+        <div class="cell"><div class="label">Numéro FF</div><div>{{FF_CODE}}</div></div>
+        <div class="cell"><div class="label">Référence</div><div>{{REFERENCE_CODE}}</div></div>
+        <div class="cell"><div class="label">Client</div><div>{{CLIENT_NAME}}</div></div>
+        <div class="cell"><div class="label">Service</div><div>{{SERVICE_LABEL}}</div></div>
+        <div class="cell"><div class="label">Région</div><div>{{REGION_LABEL}}</div></div>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>#</th><th>Désignation</th><th>Type</th><th>Unité</th>
+          <th class="num">Qty</th><th class="num">PU</th><th class="num">Total HT</th><th class="num">TVA</th><th class="num">TTC</th>
+          <th class="num buy-col">Buy</th><th class="num buy-col">TVA Buy</th><th class="num buy-col">TTC Achat</th>
+          <th class="num">Marge</th><th class="num">%</th>
+        </tr>
+      </thead>
+      <tbody>{{DEBOURS_ROWS}}</tbody>
+    </table>
+
+    <table>
+      <thead>
+        <tr>
+          <th>#</th><th>Désignation</th><th>Type</th><th>Unité</th>
+          <th class="num">Qty</th><th class="num">PU</th><th class="num">Total HT</th><th class="num">TVA</th><th class="num">TTC</th>
+          <th class="num buy-col">Buy</th><th class="num buy-col">TVA Buy</th><th class="num buy-col">TTC Achat</th>
+          <th class="num">Marge</th><th class="num">%</th>
+        </tr>
+      </thead>
+      <tbody>{{PRESTATIONS_ROWS}}</tbody>
+    </table>
+
+    <div class="summary">
+      <div class="box"><div class="k">TOTAL DEBOURS ACHAT</div><div class="v">{{TOTAL_DEBOURS_ACHAT}}</div></div>
+      <div class="box"><div class="k">TOTAL DEBOURS VENTE</div><div class="v">{{TOTAL_DEBOURS_VENTE}}</div></div>
+      <div class="box"><div class="k">MARGE DEBOURS</div><div class="v">{{MARGE_DEBOURS}}</div></div>
+      <div class="box"><div class="k">PRESTATIONS</div><div class="v">{{TOTAL_PRESTATIONS}}</div></div>
+      <div class="box"><div class="k">TOTAL TVA</div><div class="v">{{TOTAL_TVA}}</div></div>
+      <div class="box"><div class="k">MARGE GLOBALE</div><div class="v">{{MARGE_GLOBALE}}</div></div>
+      <div class="box"><div class="k">% MARGE</div><div class="v">{{MARGE_PCT}}%</div></div>
+      <div class="box total"><div class="k">TOTAL A FACTURER</div><div class="v">{{TOTAL_A_FACTURER}}</div></div>
+    </div>
+  </body>
+  </html>

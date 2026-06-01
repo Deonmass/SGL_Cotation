@@ -1,0 +1,1937 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grille de Facturation</title>
+    <link type="text/css" rel="stylesheet" href="resources/sheet.css">
+    
+    <style>
+        /* Styles supplémentaires pour personnalisation */
+        .grid-number-overlay {
+            position: absolute;
+            top: 150px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #c53837;
+            color: white;
+            padding: 8px 20px;
+            font-size: 14pt;
+            font-weight: bold;
+            border-radius: 4px;
+            z-index: 1000;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body>
+    <div id="grid-number" class="grid-number-overlay" style="display: none;"></div>
+    
+    <!-- Contenu original de GFModel.html -->
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    
+    <style type="text/css">
+        .ritz .waffle a { color: inherit; }
+        .ritz .waffle .s33 {
+            border-bottom: 1px SOLID #000000;
+            border-right: 1px SOLID #000000;
+            background-color: #efefef;
+            text-align: left;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 10pt;
+            vertical-align: middle;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s7 {
+            border-right: 2px SOLID #ffffff;
+            background-color: #ffffff;
+        }
+        .ritz .waffle .s3 {
+            background-color: #ffffff;
+            text-align: left;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 10pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s16 {
+            border-bottom: 1px SOLID #b7b7b7;
+            border-right: 1px SOLID #999999;
+            background-color: #efefef;
+            text-align: left;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 9pt;
+            vertical-align: middle;
+            white-space: normal;
+            overflow: hidden;
+            word-wrap: break-word;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s75 {
+            border-right: 1px SOLID #000000;
+            background-color: #ffffff;
+            text-align: center;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 11pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s59 {
+            border-bottom: 1px SOLID #b7b7b7;
+            border-right: 1px SOLID #b7b7b7;
+            background-color: #efefef;
+            text-align: center;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 11pt;
+            vertical-align: middle;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s5 {
+            border-bottom: 2px SOLID #ffffff;
+            background-color: #ffffff;
+            text-align: right;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 10pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s57 {
+            border-bottom: 1px SOLID #b7b7b7;
+            border-right: 1px SOLID #000000;
+            background-color: #ffffff;
+            text-align: left;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 12pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s6 {
+            border-bottom: 2px SOLID #ffffff;
+            border-right: 1px SOLID #000000;
+            background-color: #efefef;
+            text-align: right;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 10pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s61 {
+            border-bottom: 1px SOLID #b7b7b7;
+            border-right: 1px SOLID #b7b7b7;
+            background-color: #ffffff;
+            text-align: left;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 11pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s1 {
+            border-right: 2px SOLID #ffffff;
+            background-color: #ffffff;
+            text-align: left;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 10pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s28 {
+            border-bottom: 1px SOLID #b7b7b7;
+            border-right: 1px SOLID #000000;
+            background-color: #efefef;
+            text-align: left;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 10pt;
+            vertical-align: top;
+            white-space: normal;
+            overflow: hidden;
+            word-wrap: break-word;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s41 {
+            border-bottom: 1px SOLID #000000;
+            background-color: #ffffff;
+            text-align: center;
+            color: #000000;
+            font-family: Arial;
+            font-size: 10pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s25 {
+            border-bottom: 1px SOLID #999999;
+            border-right: 1px SOLID #999999;
+            background-color: #ffffff;
+            text-align: left;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 10pt;
+            vertical-align: middle;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s43 {
+            border-bottom: 1px SOLID #000000;
+            border-right: 1px SOLID #000000;
+            background-color: #ffffff;
+            text-align: left;
+            color: #000000;
+            font-family: Arial;
+            font-size: 10pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s60 {
+            border-bottom: 1px SOLID #b7b7b7;
+            border-right: 1px SOLID #000000;
+            background-color: #efefef;
+            text-align: right;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 11pt;
+            vertical-align: middle;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s71 {
+            background-color: #ffffff;
+            text-align: center;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 12pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s73 {
+            border-bottom: 1px SOLID #000000;
+            border-right: 1px SOLID #000000;
+            background-color: #ffffff;
+            text-align: center;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 11pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s49 {
+            border-bottom: 1px SOLID #000000;
+            border-right: 1px SOLID #000000;
+            background-color: #ffffff;
+            text-align: center;
+            color: #000000;
+            font-family: "docs-Aptos Narrow", Arial;
+            font-size: 11pt;
+            vertical-align: middle;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s74 {
+            border-right: 1px SOLID #000000;
+            background-color: #ffffff;
+            text-align: center;
+            font-weight: bold;
+            color: #000000;
+            font-family: Arial;
+            font-size: 11pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s14 {
+            border-bottom: 1px SOLID #999999;
+            background-color: #ffffff;
+            text-align: left;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 8pt;
+            vertical-align: middle;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s21 {
+            border-bottom: 1px SOLID #999999;
+            border-right: 1px SOLID #999999;
+            background-color: #ffffff;
+            text-align: center;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 16pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s66 {
+            border-bottom: 1px SOLID #b7b7b7;
+            border-right: 1px SOLID #000000;
+            background-color: #ffffff;
+            text-align: right;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 12pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s8 {
+            border-bottom: 2px SOLID #ffffff;
+            border-right: 1px SOLID #000000;
+            background-color: #efefef;
+            text-align: right;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 10pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s53 {
+            background-color: #ffffff;
+            text-align: left;
+            color: #000000;
+            font-family: Arial;
+            font-size: 10pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s55 {
+            border-bottom: 1px SOLID #b7b7b7;
+            background-color: #ffffff;
+            text-align: left;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 12pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s30 {
+            border-bottom: 1px SOLID #000000;
+            background-color: #ffffff;
+            text-align: left;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 12pt;
+            vertical-align: middle;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s23 {
+            border-bottom: 1px SOLID #999999;
+            border-right: 1px SOLID #b7b7b7;
+            background-color: #efefef;
+            text-align: left;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 9pt;
+            vertical-align: middle;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s51 {
+            border-bottom: 1px SOLID #000000;
+            border-right: 1px SOLID #000000;
+            background-color: #ffffff;
+            text-align: right;
+            color: #000000;
+            font-family: "docs-Aptos Narrow", Arial;
+            font-size: 11pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s54 {
+            border-right: 1px SOLID #000000;
+            background-color: #ffffff;
+            text-align: left;
+            color: #000000;
+            font-family: Arial;
+            font-size: 10pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s44 {
+            border-bottom: 1px SOLID #000000;
+            border-right: 1px SOLID #000000;
+            background-color: #f3f3f3;
+            text-align: center;
+            font-weight: bold;
+            color: #000000;
+            font-family: "docs-Aptos Narrow", Arial;
+            font-size: 11pt;
+            vertical-align: middle;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s18 {
+            border-bottom: 1px SOLID #b7b7b7;
+            border-right: 1px SOLID #000000;
+            background-color: #efefef;
+            text-align: left;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 9pt;
+            vertical-align: middle;
+            white-space: normal;
+            overflow: hidden;
+            word-wrap: break-word;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s56 {
+            border-bottom: 1px SOLID #b7b7b7;
+            background-color: #ffffff;
+            text-align: left;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Aptos, Arial;
+            font-size: 12pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s52 {
+            border-bottom: 1px SOLID #000000;
+            border-right: 1px SOLID #000000;
+            background-color: #ffffff;
+            text-align: right;
+            font-weight: bold;
+            color: #000000;
+            font-family: "docs-Aptos Narrow", Arial;
+            font-size: 11pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s68 {
+            border-bottom: 1px SOLID #b7b7b7;
+            border-right: 1px SOLID #000000;
+            background-color: #ffffff;
+            text-align: right;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 17pt;
+            vertical-align: middle;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s36 {
+            border-bottom: 1px SOLID #000000;
+            border-right: 1px SOLID #000000;
+            background-color: #ffffff;
+            text-align: center;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 10pt;
+            vertical-align: middle;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s4 {
+            border-bottom: 2px SOLID #ffffff;
+            background-color: #efefef;
+            text-align: left;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 10pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s12 {
+            border-right: 1px SOLID #999999;
+            background-color: #c53837;
+            text-align: center;
+            font-weight: bold;
+            color: #ffffff;
+            font-family: docs-Lexend, Arial;
+            font-size: 16pt;
+            vertical-align: middle;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s26 {
+            border-bottom: 1px SOLID #b7b7b7;
+            border-right: 1px SOLID #000000;
+            background-color: #ffffff;
+            text-align: left;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 10pt;
+            vertical-align: middle;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s15 {
+            border-bottom: 1px SOLID #b7b7b7;
+            border-right: 1px SOLID #999999;
+            background-color: #e6f7ff;
+            text-align: left;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 9pt;
+            vertical-align: middle;
+            white-space: normal;
+            overflow: hidden;
+            word-wrap: break-word;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s65 {
+            border-bottom: 1px SOLID #b7b7b7;
+            background-color: #ffffff;
+            text-align: center;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 12pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s32 {
+            border-bottom: 1px SOLID #000000;
+            border-right: 1px SOLID #000000;
+            background-color: #efefef;
+            text-align: center;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 10pt;
+            vertical-align: middle;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s39 {
+            border-bottom: 1px SOLID #000000;
+            border-right: 1px SOLID #000000;
+            background-color: #ffffff;
+            text-align: right;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 10pt;
+            vertical-align: middle;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s64 {
+            border-bottom: 1px SOLID #b7b7b7;
+            background-color: #ffffff;
+        }
+        .ritz .waffle .s19 {
+            border-bottom: 1px SOLID #b7b7b7;
+            border-right: 1px SOLID #b7b7b7;
+            background-color: #ffffff;
+            text-align: left;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 8pt;
+            vertical-align: middle;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s35 {
+            border-bottom: 1px SOLID #000000;
+            border-right: 1px SOLID #000000;
+            background-color: #efefef;
+            text-align: right;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 10pt;
+            vertical-align: middle;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s22 {
+            border-bottom: 1px SOLID #999999;
+            border-right: 1px SOLID #999999;
+            background-color: #efefef;
+            text-align: left;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 9pt;
+            vertical-align: middle;
+            white-space: normal;
+            overflow: hidden;
+            word-wrap: break-word;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s31 {
+            border-bottom: 1px SOLID #000000;
+            border-right: 1px SOLID #000000;
+            background-color: #ffffff;
+            text-align: left;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 12pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s34 {
+            border-bottom: 1px SOLID #000000;
+            border-right: 1px SOLID #000000;
+            background-color: #efefef;
+            text-align: center;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 10pt;
+            vertical-align: middle;
+            white-space: normal;
+            overflow: hidden;
+            word-wrap: break-word;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s20 {
+            border-bottom: 1px SOLID #b7b7b7;
+            border-right: 1px SOLID #000000;
+            background-color: #ffffff;
+            text-align: left;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 8pt;
+            vertical-align: middle;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s50 {
+            border-bottom: 1px SOLID #000000;
+            border-right: 1px SOLID #000000;
+            background-color: #ffffff;
+            text-align: right;
+            color: #000000;
+            font-family: Arial;
+            font-size: 11pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s40 {
+            border-bottom: 1px SOLID #000000;
+            border-right: 1px SOLID #000000;
+            background-color: #ffffff;
+            text-align: right;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 10pt;
+            vertical-align: middle;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s62 {
+            border-bottom: 1px SOLID #b7b7b7;
+            border-right: 1px SOLID #b7b7b7;
+            background-color: #ffffff;
+            text-align: center;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 11pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s70 {
+            background-color: #ffffff;
+            text-align: left;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Aptos, Arial;
+            font-size: 12pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s37 {
+            border-bottom: 1px SOLID #000000;
+            border-right: 1px SOLID #000000;
+            background-color: #ffffff;
+            text-align: left;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 10pt;
+            vertical-align: middle;
+            white-space: normal;
+            overflow: hidden;
+            word-wrap: break-word;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s63 {
+            border-bottom: 1px SOLID #b7b7b7;
+            border-right: 1px SOLID #000000;
+            background-color: #ffffff;
+            text-align: right;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 11pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s72 {
+            border-bottom: 1px SOLID #000000;
+            border-right: 1px SOLID #000000;
+            background-color: #ffffff;
+            text-align: center;
+            font-weight: bold;
+            color: #000000;
+            font-family: Arial;
+            font-size: 11pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s58 {
+            border-bottom: 1px SOLID #b7b7b7;
+            border-right: 1px SOLID #b7b7b7;
+            background-color: #efefef;
+            text-align: left;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Aptos, Arial;
+            font-size: 11pt;
+            vertical-align: middle;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s67 {
+            border-bottom: 1px SOLID #b7b7b7;
+            border-right: 1px SOLID #b7b7b7;
+            background-color: #ffffff;
+            text-align: center;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 11pt;
+            vertical-align: middle;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s48 {
+            border-bottom: 1px SOLID #000000;
+            border-right: 1px SOLID #000000;
+            background-color: #ffffff;
+            text-align: left;
+            color: #000000;
+            font-family: Arial;
+            font-size: 11pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s47 {
+            border-bottom: 1px SOLID #000000;
+            border-right: 1px SOLID #000000;
+            background-color: #ffffff;
+            text-align: center;
+            color: #000000;
+            font-family: Arial;
+            font-size: 11pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s0 {
+            background-color: #ffffff;
+            text-align: center;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 16pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s27 {
+            border-bottom: 1px SOLID #999999;
+            border-right: 1px SOLID #999999;
+            background-color: #efefef;
+            text-align: left;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 10pt;
+            vertical-align: top;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s17 {
+            border-bottom: 1px SOLID #b7b7b7;
+            border-right: 1px SOLID #b7b7b7;
+            background-color: #efefef;
+            text-align: left;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 9pt;
+            vertical-align: middle;
+            white-space: normal;
+            overflow: hidden;
+            word-wrap: break-word;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s2 {
+            border-bottom: 2px SOLID #ffffff;
+            border-right: 1px SOLID #000000;
+            background-color: #efefef;
+            text-align: left;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 10pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s69 {
+            background-color: #ffffff;
+            text-align: left;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 12pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s11 {
+            border-bottom: 2px SOLID #ffffff;
+            background-color: #efefef;
+            text-align: right;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 10pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s46 {
+            border-bottom: 1px SOLID #000000;
+            border-right: 1px SOLID #000000;
+            background-color: #f3f3f3;
+            text-align: center;
+            font-weight: bold;
+            color: #000000;
+            font-family: Arial;
+            font-size: 11pt;
+            vertical-align: middle;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s10 {
+            border-bottom: 1px SOLID #999999;
+            border-right: 2px SOLID #ffffff;
+            background-color: #ffffff;
+            text-align: center;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 16pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s38 {
+            border-bottom: 1px SOLID #000000;
+            border-right: 1px SOLID #000000;
+            background-color: #ffffff;
+            text-align: left;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 10pt;
+            vertical-align: middle;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s13 {
+            border-bottom: 1px SOLID #999999;
+            border-right: 1px SOLID #999999;
+            background-color: #ffffff;
+            text-align: left;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 8pt;
+            vertical-align: middle;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s9 {
+            border-bottom: 1px SOLID #999999;
+            background-color: #ffffff;
+            text-align: center;
+            font-weight: bold;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 16pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s45 {
+            border-bottom: 1px SOLID #000000;
+            border-right: 1px SOLID #000000;
+            background-color: #f3f3f3;
+            text-align: left;
+            font-weight: bold;
+            color: #000000;
+            font-family: Arial;
+            font-size: 11pt;
+            vertical-align: middle;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s29 {
+            border-bottom: 1px SOLID #000000;
+            background-color: #ffffff;
+            text-align: left;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 12pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s42 {
+            border-bottom: 1px SOLID #000000;
+            background-color: #ffffff;
+            text-align: left;
+            color: #000000;
+            font-family: Arial;
+            font-size: 10pt;
+            vertical-align: bottom;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+        .ritz .waffle .s24 {
+            border-bottom: 1px SOLID #999999;
+            border-right: 1px SOLID #000000;
+            background-color: #efefef;
+            text-align: left;
+            color: #000000;
+            font-family: docs-Lexend, Arial;
+            font-size: 9pt;
+            vertical-align: middle;
+            white-space: nowrap;
+            direction: ltr;
+            padding: 2px 3px 2px 3px;
+        }
+    </style>
+
+    <script>
+        // Fonction pour récupérer et afficher le numéro de grille
+        function displayGridNumber() {
+            // Récupérer les paramètres de l'URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const gridNumber = urlParams.get('gridNumber');
+            
+            if (gridNumber) {
+                const gridElement = document.getElementById('grid-number');
+                gridElement.textContent = 'Grille: ' + gridNumber;
+                gridElement.style.display = 'block';
+            }
+            
+            // Écouter les messages du parent
+            window.addEventListener('message', function(event) {
+                if (event.data && event.data.gridNumber) {
+                    const gridElement = document.getElementById('grid-number');
+                    gridElement.textContent = 'Grille: ' + event.data.gridNumber;
+                    gridElement.style.display = 'block';
+                }
+            });
+        }
+
+        // Fonctions originales de positionnement
+        function posObj(sheet, id, row, col, x, y) {
+            var rtl = false;
+            var sheetElement = document.getElementById(sheet);
+            if (!sheetElement) {
+                sheetElement = document.getElementById(sheet + '-grid-container');
+            }
+            if (sheetElement) {
+                rtl = sheetElement.getAttribute('dir') == 'rtl';
+            }
+            var r = document.getElementById(sheet+'R'+row);
+            var c = document.getElementById(sheet+'C'+col);
+            if (r && c) {
+                var objElement = document.getElementById(id);
+                var s = objElement.style;
+                var t = y;
+                while (r && r != sheetElement) {
+                    t += r.offsetTop;
+                    r = r.offsetParent;
+                }
+                var offsetX = x;
+                while (c && c != sheetElement) {
+                    offsetX += c.offsetLeft;
+                    c = c.offsetParent;
+                }
+                if (rtl) {
+                    offsetX -= objElement.offsetWidth;
+                }
+                s.left = offsetX + 'px';
+                s.top = t + 'px';
+                s.display = 'block';
+                s.border = '1px solid #000000';
+            }
+        }
+
+        function posObjs() {
+            posObj('626957558', 'embed_695300011', 0, 0, 0, 19);
+        }
+
+        // Initialiser au chargement
+        document.addEventListener('DOMContentLoaded', function() {
+            displayGridNumber();
+            posObjs();
+        });
+    </script>
+
+    <!-- Tableau principal -->
+    <div class="ritz grid-container" dir="ltr">
+        <table class="waffle no-grid" cellspacing="0" cellpadding="0">
+            <thead>
+                <tr>
+                    <th class="row-header freezebar-origin-ltr header-shim row-header-shim"></th>
+                    <th id="626957558C0" style="width:31px;" class="header-shim"></th>
+                    <th id="626957558C1" style="width:212px;" class="header-shim"></th>
+                    <th id="626957558C2" style="width:100px;" class="header-shim"></th>
+                    <th id="626957558C3" style="width:100px;" class="header-shim"></th>
+                    <th id="626957558C4" style="width:91px;" class="header-shim"></th>
+                    <th id="626957558C5" style="width:54px;" class="header-shim"></th>
+                    <th id="626957558C6" style="width:161px;" class="header-shim"></th>
+                    <th id="626957558C7" style="width:128px;" class="header-shim"></th>
+                    <th id="626957558C8" style="width:81px;" class="header-shim"></th>
+                    <th id="626957558C9" style="width:76px;" class="header-shim"></th>
+                    <th id="626957558C10" style="width:70px;" class="header-shim"></th>
+                </tr>
+            </thead>
+            
+            <tbody>
+                <!-- Ligne 1-7: Informations société -->
+                <tr style="height: 10px">
+                    <th id="626957558R0" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">1</div>
+                    </th>
+                    <td class="s0" dir="ltr"></td>
+                    <td class="s0" dir="ltr"></td>
+                    <td class="s0" dir="ltr"></td>
+                    <td class="s0" dir="ltr"></td>
+                    <td class="s0" dir="ltr" colspan="2" rowspan="7">#REF!</td>
+                    <td class="s1">Company Namexxx :</td>
+                    <td class="s2" colspan="4">SHIPPING GL SARL</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R1" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">2</div>
+                    </th>
+                    <td class="s0" dir="ltr"></td>
+                    <td class="s0" dir="ltr"></td>
+                    <td class="s0" dir="ltr"></td>
+                    <td class="s0" dir="ltr"></td>
+                    <td class="s1">Address :</td>
+                    <td class="s2" colspan="4">157 Avenue du livre Gombe, Immeuble Pauline #302</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R2" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">3</div>
+                    </th>
+                    <td class="s0" dir="ltr"></td>
+                    <td class="s0" dir="ltr"></td>
+                    <td class="s0" dir="ltr"></td>
+                    <td class="s0" dir="ltr"></td>
+                    <td class="s3"></td>
+                    <td class="s2" colspan="4">Kinshasa, République Démocratique du CONGO</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R3" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">4</div>
+                    </th>
+                    <td class="s0" dir="ltr"></td>
+                    <td class="s0" dir="ltr"></td>
+                    <td class="s0" dir="ltr"></td>
+                    <td class="s0" dir="ltr"></td>
+                    <td class="s1">Phone</td>
+                    <td class="s2" dir="ltr" colspan="4">+243 992 000 038</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R4" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">5</div>
+                    </th>
+                    <td class="s0" dir="ltr"></td>
+                    <td class="s0" dir="ltr"></td>
+                    <td class="s0" dir="ltr"></td>
+                    <td class="s0" dir="ltr"></td>
+                    <td class="s1">RCCM</td>
+                    <td class="s2" dir="ltr" colspan="4">CD/KNG/RCCM/24-B-02901</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R5" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">6</div>
+                    </th>
+                    <td class="s0" dir="ltr"></td>
+                    <td class="s0" dir="ltr"></td>
+                    <td class="s0" dir="ltr"></td>
+                    <td class="s0" dir="ltr"></td>
+                    <td class="s1">NIF</td>
+                    <td class="s4">A1519206T</td>
+                    <td class="s5">ID NAT</td>
+                    <td class="s6" colspan="2">5-9-N05271Z</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R6" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">7</div>
+                    </th>
+                    <td class="s0" dir="ltr"></td>
+                    <td class="s0" dir="ltr"></td>
+                    <td class="s0" dir="ltr"></td>
+                    <td class="s0" dir="ltr"></td>
+                    <td class="s7"></td>
+                    <td class="s4" dir="ltr">Version</td>
+                    <td class="s8" dir="ltr" colspan="3">Draft</td>
+                </tr>
+                
+                <!-- Ligne 8: Dernière modification -->
+                <tr style="height: 24px">
+                    <th id="626957558R7" style="height: 24px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 24px">8</div>
+                    </th>
+                    <td class="s9" dir="ltr"></td>
+                    <td class="s9" dir="ltr"></td>
+                    <td class="s9" dir="ltr"></td>
+                    <td class="s9" dir="ltr"></td>
+                    <td class="s9" dir="ltr"></td>
+                    <td class="s9" dir="ltr"></td>
+                    <td class="s10" dir="ltr"></td>
+                    <td class="s11" dir="ltr" colspan="4">Dernière modif: 09/09/2025 14:30:36</td>
+                </tr>
+                
+                <!-- Ligne 9-13: Titre et informations dossier -->
+                <tr style="height: 10px">
+                    <th id="626957558R8" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">9</div>
+                    </th>
+                    <td class="s12" dir="ltr" colspan="4" rowspan="5">FICHE FINANCIERE DOSSIERSS</td>
+                    <td class="s13" dir="ltr" colspan="2">Numéro</td>
+                    <td class="s13" dir="ltr">File number</td>
+                    <td class="s13" dir="ltr">N°Quotation</td>
+                    <td class="s13" dir="ltr">Date</td>
+                    <td class="s13" dir="ltr">PO Number</td>
+                    <td class="s14" dir="ltr"></td>
+                </tr>
+                
+                <tr style="height: 33px">
+                    <th id="626957558R9" style="height: 33px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 33px">10</div>
+                    </th>
+                    <td class="s15" dir="ltr" colspan="2">FF2026018461</td>
+                    <td class="s16" dir="ltr">CCI2025010287</td>
+                    <td class="s16" dir="ltr">MC TSH CSC 2024 132-2025</td>
+                    <td class="s17" dir="ltr"></td>
+                    <td class="s18" dir="ltr" colspan="2"></td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R10" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">11</div>
+                    </th>
+                    <td class="s19" dir="ltr" colspan="2">Servive <br>vendu</td>
+                    <td class="s19" dir="ltr">Gestionnaire <br>Dossier</td>
+                    <td class="s19" dir="ltr">Date ouverture <br>dossier</td>
+                    <td class="s19" dir="ltr">Date Cloture<br>dossier</td>
+                    <td class="s20" dir="ltr" colspan="2">Devise</td>
+                </tr>
+                
+                <tr style="height: 31px">
+                    <th id="626957558R11" style="height: 31px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 31px">12</div>
+                    </th>
+                    <td class="s17" dir="ltr" colspan="2">Custom Clearance Import</td>
+                    <td class="s17" dir="ltr">Mme Rita</td>
+                    <td class="s17" dir="ltr">05/11/2025</td>
+                    <td class="s17" dir="ltr"></td>
+                    <td class="s18" dir="ltr" colspan="2">USD</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R12" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">13</div>
+                    </th>
+                    <td class="s13" dir="ltr" colspan="2">Shipement <br>reference</td>
+                    <td class="s19" dir="ltr">Net Weight</td>
+                    <td class="s19" dir="ltr">Gross mass</td>
+                    <td class="s19" dir="ltr">Volume</td>
+                    <td class="s20" dir="ltr" colspan="2">Nbre Conteneur</td>
+                </tr>
+                
+                <tr style="height: 28px">
+                    <th id="626957558R13" style="height: 28px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 28px">14</div>
+                    </th>
+                    <td class="s9" dir="ltr"></td>
+                    <td class="s9" dir="ltr"></td>
+                    <td class="s9" dir="ltr"></td>
+                    <td class="s21" dir="ltr"></td>
+                    <td class="s22" dir="ltr" colspan="2">BL ADS210593</td>
+                    <td class="s23" dir="ltr">273352 kg</td>
+                    <td class="s23" dir="ltr">273352 kg</td>
+                    <td class="s23" dir="ltr">255 m</td>
+                    <td class="s24" dir="ltr" colspan="2">15x20'</td>
+                </tr>
+                
+                <!-- Ligne 15-18: Client et instructions -->
+                <tr style="height: 10px">
+                    <th id="626957558R14" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">15</div>
+                    </th>
+                    <td class="s25" dir="ltr" colspan="4">Client (nom, adresse, pays)</td>
+                    <td class="s26" dir="ltr" colspan="7">Instruction de facturation</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R15" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">16</div>
+                    </th>
+                    <td class="s27" dir="ltr" colspan="4" rowspan="3">MERCY COPRS<br>Tshikapa</td>
+                    <td class="s28" dir="ltr" colspan="7" rowspan="3">ALBERIC LWANZO<br>Semoules de maïs </td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R16" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">17</div>
+                    </th>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R17" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">18</div>
+                    </th>
+                </tr>
+                
+                <!-- Ligne 19: Séparateur -->
+                <tr style="height: 10px">
+                    <th id="626957558R18" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">19</div>
+                    </th>
+                    <td class="s29"></td>
+                    <td class="s30" dir="ltr"></td>
+                    <td class="s30" dir="ltr"></td>
+                    <td class="s30" dir="ltr"></td>
+                    <td class="s30" dir="ltr"></td>
+                    <td class="s30" dir="ltr"></td>
+                    <td class="s30" dir="ltr"></td>
+                    <td class="s30" dir="ltr"></td>
+                    <td class="s30" dir="ltr"></td>
+                    <td class="s30" dir="ltr"></td>
+                    <td class="s31"></td>
+                </tr>
+                
+                <!-- Ligne 20: En-tête Débours -->
+                <tr style="height: 39px">
+                    <th id="626957558R19" style="height: 39px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 39px">20</div>
+                    </th>
+                    <td class="s32">N°</td>
+                    <td class="s33">Débours</td>
+                    <td class="s33">Fournisseur</td>
+                    <td class="s34">Type de débours</td>
+                    <td class="s32">UOM</td>
+                    <td class="s32">TVA</td>
+                    <td class="s32">Qté</td>
+                    <td class="s35" dir="ltr">PU HT</td>
+                    <td class="s35">TVA</td>
+                    <td class="s35" dir="ltr">TTC</td>
+                    <td class="s35" dir="ltr">Marge</td>
+                </tr>
+                
+                <!-- Lignes 21-42: Données Débours -->
+                <tr style="height: 10px">
+                    <th id="626957558R20" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">21</div>
+                    </th>
+                    <td class="s36" rowspan="2">1</td>
+                    <td class="s37" dir="ltr" rowspan="2">Redevance informatique à l'importation (RII)</td>
+                    <td class="s38" dir="ltr" rowspan="2">DGDA</td>
+                    <td class="s36">Achat</td>
+                    <td class="s38" dir="ltr"></td>
+                    <td class="s36" dir="ltr">☐</td>
+                    <td class="s36" dir="ltr">1</td>
+                    <td class="s39" dir="ltr">50</td>
+                    <td class="s39">0</td>
+                    <td class="s40">50</td>
+                    <td class="s39" rowspan="2">0</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R21" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">22</div>
+                    </th>
+                    <td class="s36">Vente</td>
+                    <td class="s38" dir="ltr"></td>
+                    <td class="s36" dir="ltr">☐</td>
+                    <td class="s36" dir="ltr">1</td>
+                    <td class="s39" dir="ltr">50</td>
+                    <td class="s39">0</td>
+                    <td class="s40">50</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R22" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">23</div>
+                    </th>
+                    <td class="s36" rowspan="2">2</td>
+                    <td class="s37" dir="ltr" rowspan="2">Frais d'analyse labo OCC et quarantaine végétaux </td>
+                    <td class="s38" dir="ltr" rowspan="2">DGDA</td>
+                    <td class="s36">Achat</td>
+                    <td class="s38" dir="ltr"></td>
+                    <td class="s36" dir="ltr">☐</td>
+                    <td class="s36" dir="ltr">1</td>
+                    <td class="s39" dir="ltr">280</td>
+                    <td class="s39">0</td>
+                    <td class="s40">280</td>
+                    <td class="s39" rowspan="2">0</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R23" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">24</div>
+                    </th>
+                    <td class="s36">Vente</td>
+                    <td class="s38" dir="ltr"></td>
+                    <td class="s36" dir="ltr">☐</td>
+                    <td class="s36" dir="ltr">1</td>
+                    <td class="s39" dir="ltr">280</td>
+                    <td class="s39">0</td>
+                    <td class="s40">280</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R24" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">25</div>
+                    </th>
+                    <td class="s36" rowspan="2">3</td>
+                    <td class="s37" dir="ltr" rowspan="2">Frais bancaires - Bulletin de liquidation </td>
+                    <td class="s38" dir="ltr" rowspan="2">BL</td>
+                    <td class="s36">Achat</td>
+                    <td class="s38" dir="ltr"></td>
+                    <td class="s36" dir="ltr">☐</td>
+                    <td class="s36" dir="ltr">1</td>
+                    <td class="s39" dir="ltr">15</td>
+                    <td class="s39">0</td>
+                    <td class="s40">15</td>
+                    <td class="s39" rowspan="2">10</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R25" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">26</div>
+                    </th>
+                    <td class="s36">Vente</td>
+                    <td class="s38" dir="ltr"></td>
+                    <td class="s36" dir="ltr">☐</td>
+                    <td class="s36" dir="ltr">1</td>
+                    <td class="s39" dir="ltr">25</td>
+                    <td class="s39">0</td>
+                    <td class="s40">25</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R26" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">27</div>
+                    </th>
+                    <td class="s36" rowspan="2">4</td>
+                    <td class="s37" dir="ltr" rowspan="2">Entrepôt sous - douane EPC (Manutention &amp; occupation d'espace)</td>
+                    <td class="s38" dir="ltr" rowspan="2">EPC</td>
+                    <td class="s36">Achat</td>
+                    <td class="s38" dir="ltr"></td>
+                    <td class="s36" dir="ltr">☐</td>
+                    <td class="s36" dir="ltr">1</td>
+                    <td class="s39" dir="ltr">7881</td>
+                    <td class="s39">0</td>
+                    <td class="s40">7881</td>
+                    <td class="s39" rowspan="2">729</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R27" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">28</div>
+                    </th>
+                    <td class="s36">Vente</td>
+                    <td class="s38" dir="ltr"></td>
+                    <td class="s36" dir="ltr">☐</td>
+                    <td class="s36" dir="ltr">1</td>
+                    <td class="s39" dir="ltr">8610</td>
+                    <td class="s39">0</td>
+                    <td class="s40">8610</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R28" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">29</div>
+                    </th>
+                    <td class="s36" rowspan="2">5</td>
+                    <td class="s37" dir="ltr" rowspan="2">Formalités de pré dédouanement </td>
+                    <td class="s38" dir="ltr" rowspan="2">BL</td>
+                    <td class="s36">Achat</td>
+                    <td class="s38" dir="ltr"></td>
+                    <td class="s36" dir="ltr">☐</td>
+                    <td class="s36" dir="ltr">1</td>
+                    <td class="s39" dir="ltr">35</td>
+                    <td class="s39">0</td>
+                    <td class="s40">35</td>
+                    <td class="s39" rowspan="2">115</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R29" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">30</div>
+                    </th>
+                    <td class="s36">Vente</td>
+                    <td class="s38" dir="ltr"></td>
+                    <td class="s36" dir="ltr">☐</td>
+                    <td class="s36" dir="ltr">1</td>
+                    <td class="s39" dir="ltr">150</td>
+                    <td class="s39">0</td>
+                    <td class="s40">150</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R30" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">31</div>
+                    </th>
+                    <td class="s36" rowspan="2">6</td>
+                    <td class="s37" dir="ltr" rowspan="2">Suivi et formalités administratives</td>
+                    <td class="s38" dir="ltr" rowspan="2">CTNR</td>
+                    <td class="s36">Achat</td>
+                    <td class="s38" dir="ltr"></td>
+                    <td class="s36" dir="ltr">☐</td>
+                    <td class="s36" dir="ltr">1</td>
+                    <td class="s39" dir="ltr">1 750</td>
+                    <td class="s39">0</td>
+                    <td class="s40">1750</td>
+                    <td class="s39" rowspan="2">3050</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R31" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">32</div>
+                    </th>
+                    <td class="s36">Vente</td>
+                    <td class="s38" dir="ltr"></td>
+                    <td class="s36" dir="ltr">☐</td>
+                    <td class="s36" dir="ltr">15</td>
+                    <td class="s39" dir="ltr">320</td>
+                    <td class="s39">0</td>
+                    <td class="s40">4800</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R32" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">33</div>
+                    </th>
+                    <td class="s36" rowspan="2">7</td>
+                    <td class="s37" dir="ltr" rowspan="2">Transport de Kinshasa à Tshikapa</td>
+                    <td class="s38" dir="ltr" rowspan="2">CTNR</td>
+                    <td class="s36">Achat</td>
+                    <td class="s38" dir="ltr"></td>
+                    <td class="s36" dir="ltr">☐</td>
+                    <td class="s36" dir="ltr">15</td>
+                    <td class="s39" dir="ltr">2 700</td>
+                    <td class="s39">0</td>
+                    <td class="s40">40500</td>
+                    <td class="s39" rowspan="2">15750</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R33" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">34</div>
+                    </th>
+                    <td class="s36">Vente</td>
+                    <td class="s38" dir="ltr"></td>
+                    <td class="s36" dir="ltr">☐</td>
+                    <td class="s36" dir="ltr">15</td>
+                    <td class="s39" dir="ltr">3 750</td>
+                    <td class="s39">0</td>
+                    <td class="s40">56250</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R34" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">35</div>
+                    </th>
+                    <td class="s36" rowspan="2">8</td>
+                    <td class="s37" dir="ltr" rowspan="2">Déchargement au lieu de livraison </td>
+                    <td class="s38" dir="ltr" rowspan="2">CTNR</td>
+                    <td class="s36">Achat</td>
+                    <td class="s38" dir="ltr"></td>
+                    <td class="s36" dir="ltr">☐</td>
+                    <td class="s36" dir="ltr">15</td>
+                    <td class="s39" dir="ltr">150</td>
+                    <td class="s39">0</td>
+                    <td class="s40">2250</td>
+                    <td class="s39" rowspan="2">1500</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R35" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">36</div>
+                    </th>
+                    <td class="s36">Vente</td>
+                    <td class="s38" dir="ltr"></td>
+                    <td class="s36" dir="ltr">☐</td>
+                    <td class="s36" dir="ltr">15</td>
+                    <td class="s39" dir="ltr">250</td>
+                    <td class="s39">0</td>
+                    <td class="s40">3750</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R36" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">37</div>
+                    </th>
+                    <td class="s36" rowspan="2">8</td>
+                    <td class="s37" dir="ltr" rowspan="2">Achat cadenas</td>
+                    <td class="s38" dir="ltr" rowspan="2">CTNR</td>
+                    <td class="s36">Achat</td>
+                    <td class="s38" dir="ltr"></td>
+                    <td class="s36" dir="ltr">☐</td>
+                    <td class="s36" dir="ltr">1</td>
+                    <td class="s39" dir="ltr">45</td>
+                    <td class="s39">0</td>
+                    <td class="s40">45</td>
+                    <td class="s39" rowspan="2">-45</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R37" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">38</div>
+                    </th>
+                    <td class="s36">Vente</td>
+                    <td class="s38" dir="ltr"></td>
+                    <td class="s36" dir="ltr">☐</td>
+                    <td class="s36" dir="ltr">1</td>
+                    <td class="s39" dir="ltr"></td>
+                    <td class="s39">0</td>
+                    <td class="s40">0</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R38" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">39</div>
+                    </th>
+                    <td class="s36" rowspan="2">9</td>
+                    <td class="s37" dir="ltr" rowspan="2">Frais de pointage</td>
+                    <td class="s38" dir="ltr" rowspan="2">CTNR</td>
+                    <td class="s36">Achat</td>
+                    <td class="s38" dir="ltr"></td>
+                    <td class="s36" dir="ltr">☐</td>
+                    <td class="s36" dir="ltr">15</td>
+                    <td class="s39" dir="ltr">20</td>
+                    <td class="s39">0</td>
+                    <td class="s40">300</td>
+                    <td class="s39" rowspan="2">-300</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R39" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">40</div>
+                    </th>
+                    <td class="s36">Vente</td>
+                    <td class="s38" dir="ltr"></td>
+                    <td class="s36" dir="ltr">☐</td>
+                    <td class="s36" dir="ltr">15</td>
+                    <td class="s39" dir="ltr"></td>
+                    <td class="s39">0</td>
+                    <td class="s40">0</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R40" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">41</div>
+                    </th>
+                    <td class="s36" rowspan="2">10</td>
+                    <td class="s37" dir="ltr" rowspan="2">Frais de manutention au lieu de déchargement </td>
+                    <td class="s38" dir="ltr" rowspan="2">CTNR</td>
+                    <td class="s36">Achat</td>
+                    <td class="s38" dir="ltr"></td>
+                    <td class="s36" dir="ltr">☐</td>
+                    <td class="s36" dir="ltr">1</td>
+                    <td class="s39" dir="ltr">1125</td>
+                    <td class="s39">0</td>
+                    <td class="s40">1125</td>
+                    <td class="s39" rowspan="2">-1125</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R41" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">42</div>
+                    </th>
+                    <td class="s36">Vente</td>
+                    <td class="s38" dir="ltr"></td>
+                    <td class="s36" dir="ltr">☐</td>
+                    <td class="s36" dir="ltr">1</td>
+                    <td class="s39" dir="ltr"></td>
+                    <td class="s39">0</td>
+                    <td class="s40">0</td>
+                </tr>
+                
+                <!-- Ligne 43: Séparateur -->
+                <tr style="height: 30px">
+                    <th id="626957558R42" style="height: 30px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 30px">43</div>
+                    </th>
+                    <td class="s41" dir="ltr"></td>
+                    <td class="s42" dir="ltr"></td>
+                    <td class="s42" dir="ltr"></td>
+                    <td class="s42" dir="ltr"></td>
+                    <td class="s42" dir="ltr"></td>
+                    <td class="s42" dir="ltr"></td>
+                    <td class="s42" dir="ltr"></td>
+                    <td class="s42" dir="ltr"></td>
+                    <td class="s42" dir="ltr"></td>
+                    <td class="s42" dir="ltr"></td>
+                    <td class="s43" dir="ltr"></td>
+                </tr>
+                
+                <!-- Ligne 44: En-tête Prestations -->
+                <tr style="height: 39px">
+                    <th id="626957558R43" style="height: 39px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 39px">44</div>
+                    </th>
+                    <td class="s44">N°</td>
+                    <td class="s45">Prestations</td>
+                    <td class="s45">Fournisseur</td>
+                    <td class="s34">Type de débours</td>
+                    <td class="s46">UOM</td>
+                    <td class="s46">TVA</td>
+                    <td class="s44">Qté</td>
+                    <td class="s35" dir="ltr">PU HT</td>
+                    <td class="s35">TVA</td>
+                    <td class="s35" dir="ltr" colspan="2">TTC</td>
+                </tr>
+                
+                <!-- Lignes 45-46: Données Prestations -->
+                <tr style="height: 10px">
+                    <th id="626957558R44" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">45</div>
+                    </th>
+                    <td class="s47">1</td>
+                    <td class="s48" dir="ltr">Frais d'ouverture dossier</td>
+                    <td class="s48" dir="ltr">SGL</td>
+                    <td class="s47">Vente</td>
+                    <td class="s48" dir="ltr">Dossier</td>
+                    <td class="s49" dir="ltr">☐</td>
+                    <td class="s47">1</td>
+                    <td class="s50" dir="ltr">50</td>
+                    <td class="s51">0</td>
+                    <td class="s52" colspan="2">50</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R45" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">46</div>
+                    </th>
+                    <td class="s47">1</td>
+                    <td class="s48" dir="ltr">Honoraire agence</td>
+                    <td class="s48" dir="ltr">SGL</td>
+                    <td class="s47">Vente</td>
+                    <td class="s48" dir="ltr">CTNR</td>
+                    <td class="s49" dir="ltr">☐</td>
+                    <td class="s47" dir="ltr">15</td>
+                    <td class="s50" dir="ltr">250</td>
+                    <td class="s51">0</td>
+                    <td class="s52" colspan="2">3750</td>
+                </tr>
+                
+                <!-- Ligne 47: Séparateur -->
+                <tr style="height: 30px">
+                    <th id="626957558R46" style="height: 30px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 30px">47</div>
+                    </th>
+                    <td class="s53" dir="ltr"></td>
+                    <td class="s53" dir="ltr"></td>
+                    <td class="s53" dir="ltr"></td>
+                    <td class="s53" dir="ltr"></td>
+                    <td class="s53" dir="ltr"></td>
+                    <td class="s53" dir="ltr"></td>
+                    <td class="s53" dir="ltr"></td>
+                    <td class="s53" dir="ltr"></td>
+                    <td class="s53" dir="ltr"></td>
+                    <td class="s53" dir="ltr"></td>
+                    <td class="s54" dir="ltr"></td>
+                </tr>
+                
+                <!-- Lignes 48-58: Totaux et signatures -->
+                <tr style="height: 10px">
+                    <th id="626957558R47" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">48</div>
+                    </th>
+                    <td class="s55"></td>
+                    <td class="s56" dir="ltr"></td>
+                    <td class="s55"></td>
+                    <td class="s55"></td>
+                    <td class="s55"></td>
+                    <td class="s55"></td>
+                    <td class="s55"></td>
+                    <td class="s55"></td>
+                    <td class="s55"></td>
+                    <td class="s55"></td>
+                    <td class="s57"></td>
+                </tr>
+                
+                <tr style="height: 27px">
+                    <th id="626957558R48" style="height: 27px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 27px">49</div>
+                    </th>
+                    <td class="s58" dir="ltr" colspan="2">Total Débours achat</td>
+                    <td class="s59" dir="ltr" colspan="3">Total Débours Vente</td>
+                    <td class="s59" dir="ltr" colspan="3">Marge Débours</td>
+                    <td class="s60" dir="ltr" colspan="3">Prestations</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R49" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">50</div>
+                    </th>
+                    <td class="s61" dir="ltr" colspan="2">54231</td>
+                    <td class="s62" dir="ltr" colspan="3">73915</td>
+                    <td class="s62" dir="ltr" colspan="3">19684</td>
+                    <td class="s63" dir="ltr" colspan="3">3800</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R50" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">51</div>
+                    </th>
+                    <td class="s56" dir="ltr"></td>
+                    <td class="s64"></td>
+                    <td class="s65"></td>
+                    <td class="s65"></td>
+                    <td class="s65"></td>
+                    <td class="s65"></td>
+                    <td class="s65"></td>
+                    <td class="s55"></td>
+                    <td class="s64"></td>
+                    <td class="s64"></td>
+                    <td class="s66"></td>
+                </tr>
+                
+                <tr style="height: 27px">
+                    <th id="626957558R51" style="height: 27px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 27px">52</div>
+                    </th>
+                    <td class="s58" dir="ltr" colspan="2">Total TVA</td>
+                    <td class="s59" dir="ltr" colspan="3">Marge Globale</td>
+                    <td class="s59" dir="ltr" colspan="3">Pourcentage Marge</td>
+                    <td class="s60" dir="ltr" colspan="3">Total a Facturer</td>
+                </tr>
+                
+                <tr style="height: 10px">
+                    <th id="626957558R52" style="height: 10px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 10px">53</div>
+                    </th>
+                    <td class="s61" dir="ltr" colspan="2">0</td>
+                    <td class="s67" dir="ltr" colspan="3">23484</td>
+                    <td class="s67" dir="ltr" colspan="3">30%</td>
+                    <td class="s68" dir="ltr" colspan="3">77715</td>
+                </tr>
+                
+                <tr style="height: 9px">
+                    <th id="626957558R53" style="height: 9px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 9px">54</div>
+                    </th>
+                    <td class="s69"></td>
+                    <td class="s70" dir="ltr"></td>
+                    <td class="s69"></td>
+                    <td class="s69"></td>
+                    <td class="s71"></td>
+                    <td class="s71"></td>
+                    <td class="s71"></td>
+                    <td class="s69"></td>
+                    <td class="s69"></td>
+                    <td class="s69"></td>
+                    <td class="s69"></td>
+                </tr>
+                
+                <tr style="height: 1px">
+                    <th id="626957558R54" style="height: 1px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 1px">55</div>
+                    </th>
+                    <td class="s69"></td>
+                    <td class="s70" dir="ltr"></td>
+                    <td class="s69"></td>
+                    <td class="s69"></td>
+                    <td class="s69"></td>
+                    <td class="s69"></td>
+                    <td class="s69"></td>
+                    <td class="s69"></td>
+                    <td class="s69"></td>
+                    <td class="s69"></td>
+                    <td class="s69"></td>
+                </tr>
+                
+                <tr style="height: 21px">
+                    <th id="626957558R55" style="height: 21px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 21px">56</div>
+                    </th>
+                    <td class="s72" dir="ltr" colspan="2">Commerciale</td>
+                    <td class="s73" dir="ltr" colspan="3">Operations</td>
+                    <td class="s73" dir="ltr" colspan="3">Finances</td>
+                    <td class="s73" dir="ltr" colspan="3">Directions génerales</td>
+                </tr>
+                
+                <tr style="height: 131px">
+                    <th id="626957558R56" style="height: 131px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 131px">57</div>
+                    </th>
+                    <td class="s74" dir="ltr" colspan="2"></td>
+                    <td class="s75" dir="ltr" colspan="3"></td>
+                    <td class="s75" dir="ltr" colspan="3"></td>
+                    <td class="s75" dir="ltr" colspan="3"></td>
+                </tr>
+                
+                <tr style="height: 25px">
+                    <th id="626957558R57" style="height: 25px;" class="row-headers-background row-header-shim">
+                        <div class="row-header-wrapper" style="line-height: 25px">58</div>
+                    </th>
+                    <td class="s29"></td>
+                    <td class="s29"></td>
+                    <td class="s29"></td>
+                    <td class="s29"></td>
+                    <td class="s29"></td>
+                    <td class="s29"></td>
+                    <td class="s29"></td>
+                    <td class="s29"></td>
+                    <td class="s29"></td>
+                    <td class="s29"></td>
+                    <td class="s31"></td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <!-- Image embedded -->
+        <div id="embed_695300011" class="waffle-embedded-object-overlay" 
+             style="width: 431px; height: 172px; display: block; left: 1px; top: 19px; border: 1px solid rgb(0, 0, 0);">
+            <img src="resources/image_626957558_0.jpg" 
+                 style="display: block; pointer-events: none;" 
+                 height="172" width="431">
+        </div>
+    </div>
+</body>
+</html>

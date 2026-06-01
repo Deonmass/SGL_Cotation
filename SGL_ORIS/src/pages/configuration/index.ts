@@ -1,0 +1,12 @@
+// Pages Configuration
+export { default as ConfigurationTerminaux } from './ConfigurationTerminaux'
+export { default as ConfigurationEntrepotAeroportuaire } from './ConfigurationEntrepotAeroportuaire'
+export { default as ConfigurationLignesMaritimes } from './ConfigurationLignesMaritimes'
+export { default as ConfigurationCompagnieAerienne } from './ConfigurationCompagnieAerienne'
+export { default as ConfigurationTransporteurs } from './ConfigurationTransporteurs'
+export { default as ConfigurationPorts } from './ConfigurationPorts'
+export { default as ConfigurationPointsEntree } from './ConfigurationPointsEntree'
+export { default as ConfigurationBureauDouane } from './ConfigurationBureauDouane'
+export { default as ConfigurationShippingDocuments } from './ConfigurationShippingDocuments'
+export { default as ConfigurationUOM } from './ConfigurationUOM'
+export { default as ConfigurationLibelle } from './ConfigurationLibelle'

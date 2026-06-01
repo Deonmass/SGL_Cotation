@@ -397,6 +397,7 @@ interface Props {
   activeMenu?: string;
   autoOpenCreate?: boolean;
   onNavigateMenu?: (menu: string) => void;
+  focusCotationCode?: string | null;
 }
 
 const getFileKind = (name: string) => {
@@ -601,7 +602,7 @@ const isStructuredColumnEmpty = (value: unknown): boolean => {
   }
 };
 
-export default function CotationsManagementPage({ menuTitle = 'Cotations', activeMenu = 'ao-cotations', autoOpenCreate = false, onNavigateMenu }: Props) {
+export default function CotationsManagementPage({ menuTitle = 'Cotations', activeMenu = 'ao-cotations', autoOpenCreate = false, onNavigateMenu, focusCotationCode = null }: Props) {
   // Permissions principales de la page (affichage, creation, edition).
   const { canView, canCreate, canEdit, canDelete, hasPermission } = usePermission();
   const { agent } = useAuth();
@@ -735,6 +736,7 @@ export default function CotationsManagementPage({ menuTitle = 'Cotations', activ
   const quickUomResolverRef = useRef<((value: string | null) => void) | null>(null);
   const quickCategoryResolverRef = useRef<((value: string | null) => void) | null>(null);
   const quickTerminalResolverRef = useRef<((value: TerminalOption | null) => void) | null>(null);
+  const consumedDeepLinkCotationRef = useRef<string | null>(null);
   const canQuickAdd =
     canCreate('paramettre') ||
     canCreate('ao-cotations') ||
@@ -1452,6 +1454,19 @@ export default function CotationsManagementPage({ menuTitle = 'Cotations', activ
     setPreviewEditMode(false);
     setPreviewRow(row);
   };
+
+  useEffect(() => {
+    const target = String(focusCotationCode || '').trim();
+    if (!target || loading || rows.length === 0) return;
+    if (consumedDeepLinkCotationRef.current === target.toLowerCase()) return;
+    const row = rows.find((item) => String(item.code || '').trim().toLowerCase() === target.toLowerCase());
+    if (!row) return;
+    consumedDeepLinkCotationRef.current = target.toLowerCase();
+    openViewDetails(row);
+    const url = new URL(window.location.href);
+    url.searchParams.delete('openCotation');
+    window.history.replaceState({}, '', url.toString());
+  }, [focusCotationCode, rows, loading]);
 
   const closePreview = () => {
     setPreviewRow(null);

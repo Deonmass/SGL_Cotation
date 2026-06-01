@@ -1,0 +1,89 @@
+@import './variables.css';
+
+/* Color utilities */
+.text-primary { color: var(--text-main); }
+.text-muted { color: var(--text-muted); }
+.text-bordeaux { color: var(--bordeaux); }
+.text-success { color: var(--success); }
+.text-warn { color: var(--warn); }
+.text-danger { color: var(--danger); }
+.text-info { color: var(--info); }
+
+.bg-primary { background-color: var(--primary); }
+.bg-accent { background-color: var(--accent); }
+.bg-bordeaux { background-color: var(--bordeaux); }
+.bg-success { background-color: var(--success); }
+.bg-warn { background-color: var(--warn); }
+.bg-danger { background-color: var(--danger); }
+.bg-info { background-color: var(--info); }
+.bg-card { background-color: var(--card); }
+
+.border-primary { border-color: var(--border); }
+.border-bordeaux { border-color: var(--bordeaux); }
+
+/* Button variants */
+.btn-success {
+  background-color: var(--success);
+  color: var(--card);
+}
+
+.btn-success:hover {
+  background-color: #229954;
+}
+
+.btn-warn {
+  background-color: var(--warn);
+  color: var(--card);
+}
+
+.btn-warn:hover {
+  background-color: #e67e22;
+}
+
+.btn-danger {
+  background-color: var(--danger);
+  color: var(--card);
+}
+
+.btn-danger:hover {
+  background-color: #c0392b;
+}
+
+.btn-info {
+  background-color: var(--info);
+  color: var(--card);
+}
+
+.btn-info:hover {
+  background-color: #21618c;
+}
+
+/* Status badges */
+.badge {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: var(--radius);
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.badge-success {
+  background-color: var(--success);
+  color: var(--card);
+}
+
+.badge-warn {
+  background-color: var(--warn);
+  color: var(--card);
+}
+
+.badge-danger {
+  background-color: var(--danger);
+  color: var(--card);
+}
+
+.badge-info {
+  background-color: var(--info);
+  color: var(--card);
+}

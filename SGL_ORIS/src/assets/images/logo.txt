@@ -1,0 +1,8 @@
+# Instructions pour ajouter le logo
+
+1. Placez votre fichier image du logo dans ce dossier : src/assets/images/
+2. Renommez le fichier en "logo.png" 
+3. Assurez-vous que l'image a une taille appropriée (recommandé: hauteur maximum 40px)
+4. Le format doit être PNG avec fond transparent si nécessaire
+
+Le composant Sidebar est maintenant configuré pour afficher le logo à la place du texte "SHIPPING".

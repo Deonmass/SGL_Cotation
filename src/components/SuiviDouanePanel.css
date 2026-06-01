@@ -1,0 +1,474 @@
+.suivi-douane-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  height: 100%;
+  min-height: 400px;
+  max-height: min(72vh, 680px);
+}
+
+.suivi-douane-panel-host {
+  display: flex;
+  flex-direction: column;
+  height: min(calc(100vh - 280px), 680px);
+  min-height: 400px;
+  overflow: hidden;
+}
+
+.suivi-douane-panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.suivi-douane-tab-badge {
+  display: inline-flex;
+  min-width: 2rem;
+  justify-content: center;
+  padding: 0.125rem 0.375rem;
+  font-size: 0.65rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #fff;
+  border-radius: 9999px;
+}
+
+.suivi-douane-tab-badge--low {
+  background: #dc2626;
+}
+
+.suivi-douane-tab-badge--mid {
+  background: #d97706;
+}
+
+.suivi-douane-tab-badge--high {
+  background: #16a34a;
+}
+
+.suivi-douane-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.suivi-douane-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.suivi-douane-progress-track {
+  position: relative;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: #e2e8f0;
+}
+
+.suivi-douane-progress-fill {
+  position: relative;
+  height: 100%;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #be123c, #e11d48);
+  transition: width 0.35s ease;
+}
+
+.suivi-douane-progress-fill--complete {
+  background: linear-gradient(90deg, #15803d, #22c55e);
+}
+
+.suivi-douane-progress-fill--mid {
+  background: linear-gradient(90deg, #b45309, #f59e0b);
+}
+
+.suivi-douane-progress-shine {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  animation: suivi-douane-progress-shine 2.2s ease-in-out infinite;
+}
+
+@keyframes suivi-douane-progress-shine {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+.suivi-douane-save-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.suivi-douane-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #334155;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.375rem;
+  cursor: pointer;
+}
+
+.suivi-douane-btn-secondary:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.suivi-douane-btn-secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.suivi-douane-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 4rem 1.5rem;
+  text-align: center;
+  border: 1px dashed #cbd5e1;
+  border-radius: 0.5rem;
+  background: #f8fafc;
+}
+
+.suivi-douane-selectors {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+@media (min-width: 768px) {
+  .suivi-douane-selectors--row {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.suivi-douane-selectors--stack label + label {
+  margin-top: 0;
+}
+
+.suivi-douane-split {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  align-items: stretch;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.suivi-douane-split-side,
+.suivi-douane-split-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  background: #fff;
+}
+
+.suivi-douane-split-side {
+  flex: 0 0 32%;
+  max-width: 32%;
+  min-width: 220px;
+}
+
+.suivi-douane-split-main {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* Dans le modal dossier : toujours deux colonnes */
+.suivi-douane-panel-host .suivi-douane-split {
+  flex-wrap: nowrap;
+}
+
+.suivi-douane-panel-host .suivi-douane-split-side {
+  flex: 0 0 30%;
+  max-width: 30%;
+}
+
+.suivi-douane-panel-host .suivi-douane-split-main {
+  flex: 1 1 0;
+}
+
+/* Zone scroll dédiée à l'intérieur de chaque colonne (30 % / 70 %) */
+.suivi-douane-col-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 0.75rem;
+}
+
+.suivi-douane-scroll-pane {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  background: #fff;
+}
+
+.suivi-douane-scroll-pane > .suivi-douane-col-scroll {
+  padding: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  .suivi-douane-split {
+    flex-wrap: nowrap;
+  }
+
+  .suivi-douane-split-side {
+    flex: 0 0 30%;
+    max-width: 30%;
+  }
+
+  .suivi-douane-split-main {
+    flex: 1 1 0;
+  }
+}
+
+.suivi-douane-split-side .suivi-douane-selectors {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.suivi-douane-config-actions {
+  margin-top: 0.5rem;
+}
+
+.suivi-douane-config-actions .suivi-douane-btn-primary {
+  width: 100%;
+  justify-content: center;
+}
+
+.suivi-douane-form-hidden {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 12rem;
+  padding: 2rem 1.5rem;
+  text-align: center;
+  border: 1px dashed #cbd5e1;
+  border-radius: 0.5rem;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
+.suivi-douane-label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #475569;
+}
+
+.suivi-douane-select,
+.suivi-douane-input {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.375rem;
+}
+
+.suivi-douane-select:focus,
+.suivi-douane-input:focus {
+  outline: none;
+  border-color: #f43f5e;
+  box-shadow: 0 0 0 1px #f43f5e;
+}
+
+.suivi-douane-select:disabled {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.suivi-douane-alert {
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  border: 1px solid #fde68a;
+  border-radius: 0.5rem;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.suivi-douane-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.suivi-douane-title {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.suivi-douane-subtitle {
+  margin: 0.25rem 0 0;
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.suivi-douane-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #fff;
+  background: #be123c;
+  border: none;
+  border-radius: 0.375rem;
+  cursor: pointer;
+}
+
+.suivi-douane-btn-primary:hover:not(:disabled) {
+  background: #9f1239;
+}
+
+.suivi-douane-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.suivi-douane-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #9f1239;
+  background: #fff;
+  border: 1px solid #be123c;
+  border-radius: 0.375rem;
+  cursor: pointer;
+}
+
+.suivi-douane-btn-outline:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.suivi-douane-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.suivi-douane-table {
+  width: 100%;
+  min-width: 520px;
+  font-size: 0.875rem;
+  border-collapse: collapse;
+}
+
+.suivi-douane-table thead {
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+}
+
+.suivi-douane-table th {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.suivi-douane-table td {
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid #f1f5f9;
+  color: #1e293b;
+  vertical-align: middle;
+}
+
+.suivi-douane-table tr:hover td {
+  background: rgba(248, 250, 252, 0.8);
+}
+
+.suivi-douane-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.suivi-douane-form-block {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.suivi-douane-footer-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 0.25rem;
+}
+
+@keyframes suivi-douane-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.suivi-douane-icon-pulse {
+  animation: suivi-douane-pulse 2s ease-in-out infinite;
+  color: #94a3b8;
+}
+
+@keyframes suivi-douane-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.suivi-douane-spin {
+  animation: suivi-douane-spin 1s linear infinite;
+}

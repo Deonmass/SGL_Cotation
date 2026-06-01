@@ -97,11 +97,89 @@ type Payload = {
   submissionTime?: string; // soumission
   validatorName?: string; // rejet
   validationTime?: string; // validation
+  aoNumber?: string;
+  aoClient?: string;
+  aoType?: string;
+  aoTitle?: string;
+  dateReception?: string;
+  dateLimite?: string;
+  commentaire?: string;
 };
+
+function fmtDateOnly(value?: string) {
+  if (!value) return "—";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return value;
+  return d.toLocaleDateString("fr-FR", { timeZone: "Africa/Kinshasa" });
+}
+
+function parseReferenceMailLabel(value?: string) {
+  const raw = String(value || "").trim();
+  if (!raw) return "—";
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      const first = parsed[0] as { titre?: string; email?: string } | undefined;
+      if (!first) return "—";
+      const titre = String(first.titre || "").trim();
+      const email = String(first.email || "").trim();
+      return [titre, email].filter(Boolean).join(", ") || "—";
+    }
+    return raw;
+  } catch {
+    return raw;
+  }
+}
+
+function isAoNotification(p: Payload) {
+  const statut = String(p.statut || "").toLowerCase();
+  return Boolean(
+    p.aoNumber ||
+    p.aoTitle ||
+    p.aoType ||
+    p.dateReception ||
+    p.dateLimite ||
+    p.commentaire ||
+    statut.includes("ao")
+  );
+}
+
+function buildAoDeepLinkUrl(p: Payload) {
+  const code = String(p.aoNumber || p.cotationCode || p.appReference || "").trim();
+  if (!code) return "";
+  const appUrl = String(Deno.env.get("APP_URL") || Deno.env.get("SITE_URL") || "").trim();
+  if (!appUrl) return "";
+  try {
+    const url = new URL(appUrl);
+    url.pathname = "/";
+    url.searchParams.set("openAo", code);
+    return url.toString();
+  } catch {
+    return "";
+  }
+}
+
+function buildCotationDeepLinkUrl(p: Payload) {
+  const code = String(p.cotationCode || p.appReference || "").trim();
+  if (!code) return "";
+  const appUrl = String(Deno.env.get("APP_URL") || Deno.env.get("SITE_URL") || "").trim();
+  if (!appUrl) return "";
+  try {
+    const url = new URL(appUrl);
+    url.pathname = "/";
+    url.searchParams.set("openCotation", code);
+    return url.toString();
+  } catch {
+    return "";
+  }
+}
 
 function buildFrenchSubject(p: Payload) {
   const code = clean(p.cotationCode || p.appReference || "N/A");
   const et = String(p.eventType || "");
+  if (isAoNotification(p) && et === "soumission") {
+    return `Nouvel appel d'offre - ${code}`;
+  }
   switch (et) {
     case "soumission":
       return `Nouvelle soumission - ${code}`;
@@ -182,11 +260,71 @@ function buildFrenchHtml(p: Payload) {
 
   const logoUrl = escapeHtml(String(p.logoUrl || "").trim());
   const actionBlock = buildActionBlock(p);
+  const cotationDeepLink = buildCotationDeepLinkUrl(p);
+  const isNewAoNotification = eventType === "soumission" && isAoNotification(p);
+  const headerStyle = isNewAoNotification
+    ? "padding:18px 22px;background:linear-gradient(135deg,#7f1d1d,#ef4444);color:#fff;"
+    : "padding:18px 22px;background:linear-gradient(135deg,#0f172a,#1d4ed8);color:#fff;";
+  const headerTitle = isNewAoNotification ? "Appel d'offre" : eventLabel;
+  const aoCode = escapeHtml(clean(p.aoNumber || p.cotationCode || p.appReference || "N/A"));
+
+  if (isNewAoNotification) {
+    const aoDeepLink = buildAoDeepLinkUrl(p);
+    return `
+    <div style="margin:0;padding:24px;background:#f1f5f9;font-family:Arial,sans-serif;color:#0f172a;">
+      <div style="max-width:760px;margin:0 auto;background:#fff;border:1px solid #fecaca;border-radius:14px;overflow:hidden;">
+        <div style="${headerStyle}">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+            <tr>
+              <td style="vertical-align:middle;">
+                <div style="font-size:32px;font-weight:700;line-height:1;">SGL Appel d'Offres</div>
+              </td>
+              <td style="text-align:right;vertical-align:middle;">
+                <div style="font-size:13px;opacity:.92;">${headerTitle}</div>
+                <div style="font-size:18px;font-weight:700;">${aoCode}</div>
+              </td>
+            </tr>
+          </table>
+        </div>
+
+        <div style="padding:20px 22px;">
+          <p style="margin:0 0 12px;font-size:14px;">
+            Nouvelle notification liée à l'<strong>appel d'offre</strong> <strong>${aoCode}</strong>.
+          </p>
+
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font-size:13px;">
+            <tr><td style="padding:8px 10px;border:1px solid #e2e8f0;background:#fff1f2;width:42%;font-weight:600;">N° Appel d'Offre</td><td style="padding:8px 10px;border:1px solid #e2e8f0;">${aoCode}</td></tr>
+            <tr><td style="padding:8px 10px;border:1px solid #e2e8f0;background:#fff1f2;font-weight:600;">Client</td><td style="padding:8px 10px;border:1px solid #e2e8f0;">${escapeHtml(clean(p.aoClient || p.client))}</td></tr>
+            <tr><td style="padding:8px 10px;border:1px solid #e2e8f0;background:#fff1f2;font-weight:600;">Type</td><td style="padding:8px 10px;border:1px solid #e2e8f0;">${escapeHtml(clean(p.aoType || p.scope))}</td></tr>
+            <tr><td style="padding:8px 10px;border:1px solid #e2e8f0;background:#fff1f2;font-weight:600;">Titre</td><td style="padding:8px 10px;border:1px solid #e2e8f0;">${escapeHtml(clean(p.aoTitle))}</td></tr>
+            <tr><td style="padding:8px 10px;border:1px solid #e2e8f0;background:#fff1f2;font-weight:600;">Date de reception</td><td style="padding:8px 10px;border:1px solid #e2e8f0;">${escapeHtml(fmtDateOnly(p.dateReception))}</td></tr>
+            <tr><td style="padding:8px 10px;border:1px solid #e2e8f0;background:#fff1f2;font-weight:600;">Date limite</td><td style="padding:8px 10px;border:1px solid #e2e8f0;">${escapeHtml(fmtDateOnly(p.dateLimite))}</td></tr>
+            <tr><td style="padding:8px 10px;border:1px solid #e2e8f0;background:#fff1f2;font-weight:600;">Reference mail (titre, email)</td><td style="padding:8px 10px;border:1px solid #e2e8f0;">${escapeHtml(parseReferenceMailLabel(p.referenceEmail))}</td></tr>
+            <tr><td style="padding:8px 10px;border:1px solid #e2e8f0;background:#fff1f2;font-weight:600;">Commentaire</td><td style="padding:8px 10px;border:1px solid #e2e8f0;">${escapeHtml(clean(p.commentaire))}</td></tr>
+            <tr><td style="padding:8px 10px;border:1px solid #e2e8f0;background:#fff1f2;font-weight:600;">BID Manager</td><td style="padding:8px 10px;border:1px solid #e2e8f0;">${escapeHtml(clean(p.gestionnaire))}</td></tr>
+          </table>
+          ${
+            aoDeepLink
+              ? `<div style="margin-top:16px;">
+                  <a href="${escapeHtml(aoDeepLink)}" style="display:inline-block;padding:10px 14px;border-radius:8px;background:#dc2626;color:#fff;text-decoration:none;font-weight:700;">
+                    Ouvrir dans SGL Appel d'Offres
+                  </a>
+                  <div style="margin-top:8px;font-size:12px;color:#64748b;">
+                    Si vous n'êtes pas connecté, connectez-vous puis l'AO s'ouvrira automatiquement.
+                  </div>
+                </div>`
+              : ''
+          }
+        </div>
+      </div>
+    </div>
+    `;
+  }
 
   return `
   <div style="margin:0;padding:24px;background:#f1f5f9;font-family:Arial,sans-serif;color:#0f172a;">
     <div style="max-width:760px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;">
-      <div style="padding:18px 22px;background:linear-gradient(135deg,#0f172a,#1d4ed8);color:#fff;">
+      <div style="${headerStyle}">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
           <tr>
             <td style="vertical-align:middle;">
@@ -226,6 +364,18 @@ function buildFrenchHtml(p: Payload) {
           <tr><td style="padding:8px 10px;border:1px solid #e2e8f0;background:#f8fafc;font-weight:600;">Statut</td><td style="padding:8px 10px;border:1px solid #e2e8f0;">${escapeHtml(clean(p.statut))}</td></tr>
           ${actionBlock}
         </table>
+        ${
+          cotationDeepLink
+            ? `<div style="margin-top:16px;">
+                <a href="${escapeHtml(cotationDeepLink)}" style="display:inline-block;padding:10px 14px;border-radius:8px;background:#1d4ed8;color:#fff;text-decoration:none;font-weight:700;">
+                  Ouvrir la cotation dans l'application
+                </a>
+                <div style="margin-top:8px;font-size:12px;color:#64748b;">
+                  Si vous n'êtes pas connecté, connectez-vous puis la cotation s'ouvrira automatiquement.
+                </div>
+              </div>`
+            : ''
+        }
 
         <p style="margin:16px 0 0;font-size:12px;color:#475569;">
           Référence application: <strong>${escapeHtml(clean(p.appReference || p.cotationCode || "N/A"))}</strong>
@@ -251,6 +401,25 @@ function buildFrenchText(p: Payload) {
       : "Mise à jour";
 
   let actionInfo = "";
+  const isNewAoNotification = eventType === "soumission" && isAoNotification(p);
+  if (isNewAoNotification) {
+    const aoDeepLink = buildAoDeepLinkUrl(p);
+    return [
+      "Notification Appel d'offre",
+      `N° Appel d'Offre: ${clean(p.aoNumber || p.cotationCode || p.appReference || "N/A")}`,
+      `Client: ${clean(p.aoClient || p.client)}`,
+      `Type: ${clean(p.aoType || p.scope)}`,
+      `Titre: ${clean(p.aoTitle)}`,
+      `Date de reception: ${fmtDateOnly(p.dateReception)}`,
+      `Date limite: ${fmtDateOnly(p.dateLimite)}`,
+      `Reference mail (titre, email): ${parseReferenceMailLabel(p.referenceEmail)}`,
+      `Commentaire: ${clean(p.commentaire)}`,
+      `BID Manager: ${clean(p.gestionnaire)}`,
+      ...(aoDeepLink ? [`Ouvrir dans l'application: ${aoDeepLink}`] : []),
+    ].join("\n");
+  }
+  const cotationDeepLink = buildCotationDeepLinkUrl(p);
+
   if (eventType === "soumission") {
     actionInfo = `Gestionnaire: ${clean(p.gestionnaire)}\nHeure de soumission: ${fmtDateTime(p.submissionTime)}`;
   } else if (eventType === "rejet") {
@@ -275,6 +444,7 @@ function buildFrenchText(p: Payload) {
     actionInfo,
     `Déclenché par: ${clean(p.actorName)} (${clean(p.actorEmail)})`,
     `Référence application: ${clean(p.appReference || code)}`,
+    ...(cotationDeepLink ? [`Ouvrir dans l'application: ${cotationDeepLink}`] : []),
   ]
     .filter(Boolean)
     .join("\n");
