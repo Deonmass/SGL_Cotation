@@ -1,0 +1,75 @@
+/* Skeleton Loading Animation */
+@keyframes skeleton-loading {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* Skeleton container styles */
+.skeleton-container {
+  padding: 20px;
+  background: #ffffff;
+  border-radius: 8px;
+  border: 1px solid #e9ecef;
+}
+
+.skeleton-header {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.skeleton-title {
+  width: 200px;
+  height: 24px;
+}
+
+.skeleton-tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 30px;
+}
+
+.skeleton-tab {
+  width: 100px;
+  height: 36px;
+}
+
+.skeleton-content {
+  display: flex;
+  gap: 20px;
+}
+
+.skeleton-sidebar {
+  width: 25%;
+  flex-shrink: 0;
+}
+
+.skeleton-main {
+  flex: 1;
+}
+
+.skeleton-info-grid {
+  display: grid;
+  gap: 15px;
+}
+
+.skeleton-info-item {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.skeleton-label {
+  width: 80px;
+  height: 16px;
+}
+
+.skeleton-value {
+  flex: 1;
+  height: 16px;
+}

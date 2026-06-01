@@ -96,7 +96,14 @@ const PREDEFINED_ROLES: Record<string, MenuPermissions> = {
       dupliquer_template: true,
       sauvegarder_template: true,
     },
-    'ao-appels-offres': { voir: true, creer: true, modifier: true, supprimer: true },
+    'ao-appels-offres': {
+      voir: true, creer: true, modifier: true, supprimer: true,
+      voir_fichiers: true, visualiser_fichiers: true, voir_menu_contextuel: true
+    },
+    'ao-archives': {
+      voir: true, creer: true, modifier: true, supprimer: true,
+      voir_donnees: true, upload_fichiers: true, upload_dossiers: true, recherche_avancee: true, voir_contenu_fichiers: true
+    },
     fournisseurs: { voir: true, creer: true, modifier: true, supprimer: true },
     charges: { voir: true, creer: true, modifier: true, supprimer: true },
     centres: { voir: true, creer: true, modifier: true, supprimer: true },
@@ -108,7 +115,23 @@ const PREDEFINED_ROLES: Record<string, MenuPermissions> = {
     dr_est: { valider: true },
     dr_sud: { valider: true },
     dop_tout: { valider: true },
-    dg_tout: { valider: true }
+    dg_tout: { valider: true },
+    dossiers: { voir: true },
+    'dossiers-fiche-financiere': {
+      voir: true,
+      voir_nouvelle_fiche: true,
+      voir_attente_validation: true,
+      voir_attente_ouverture: true,
+      modifier: true,
+      supprimer: true,
+      imprimer: true,
+      rejeter: true,
+      valider_commercial: true,
+      valider_operation: true,
+      valider_finances: true,
+      valider_dg: true,
+      ouvrir_dossier: true,
+    },
   },
   'DR': {
     dashboard: { voir: true },
@@ -130,6 +153,22 @@ const PREDEFINED_ROLES: Record<string, MenuPermissions> = {
     comptes: { voir: false },
     utilisateurs: { voir: false },
     logs: { voir: false, annuler: false },
+    dossiers: { voir: false },
+    'dossiers-fiche-financiere': {
+      voir: false,
+      voir_nouvelle_fiche: false,
+      voir_attente_validation: false,
+      voir_attente_ouverture: false,
+      modifier: false,
+      supprimer: false,
+      imprimer: false,
+      rejeter: false,
+      valider_commercial: false,
+      valider_operation: false,
+      valider_finances: false,
+      valider_dg: false,
+      ouvrir_dossier: false,
+    },
     dr_ouest: { valider: true },
     dr_est: { valider: false },
     dr_sud: { valider: false },
@@ -145,6 +184,22 @@ const PREDEFINED_ROLES: Record<string, MenuPermissions> = {
     factures_ffg_pending_dop: { voir: true, valider: true, rejeter: true },
     factures_ffg_validated: { voir: true, establir_op: false },
     paramettre: { voir: false },
+    dossiers: { voir: false },
+    'dossiers-fiche-financiere': {
+      voir: false,
+      voir_nouvelle_fiche: false,
+      voir_attente_validation: false,
+      voir_attente_ouverture: false,
+      modifier: false,
+      supprimer: false,
+      imprimer: false,
+      rejeter: false,
+      valider_commercial: false,
+      valider_operation: false,
+      valider_finances: false,
+      valider_dg: false,
+      ouvrir_dossier: false,
+    },
     dop_tout: { valider: true },
     logs: { voir: false, annuler: false },
   },
@@ -155,6 +210,22 @@ const PREDEFINED_ROLES: Record<string, MenuPermissions> = {
     factures: { voir: true, creer: false, modifier: false, supprimer: false, valider: false, rejeter: false, establir_op: false, marquer_payee: false },
     factures_ffg: { voir: true, creer: false, modifier: false, supprimer: false, valider: false, rejeter: false, establir_op: false, marquer_payee: false },
     paramettre: { voir: false },
+    dossiers: { voir: false },
+    'dossiers-fiche-financiere': {
+      voir: false,
+      voir_nouvelle_fiche: false,
+      voir_attente_validation: false,
+      voir_attente_ouverture: false,
+      modifier: false,
+      supprimer: false,
+      imprimer: false,
+      rejeter: false,
+      valider_commercial: false,
+      valider_operation: false,
+      valider_finances: false,
+      valider_dg: false,
+      ouvrir_dossier: false,
+    },
     logs: { voir: false, annuler: false },
   },
   'Gestionnaire': {
@@ -169,6 +240,22 @@ const PREDEFINED_ROLES: Record<string, MenuPermissions> = {
     centres: { voir: true, creer: true, modifier: true, supprimer: false },
     caisses: { voir: true, creer: true, modifier: true, supprimer: false },
     comptes: { voir: true, creer: true, modifier: true, supprimer: false },
+    dossiers: { voir: false },
+    'dossiers-fiche-financiere': {
+      voir: false,
+      voir_nouvelle_fiche: false,
+      voir_attente_validation: false,
+      voir_attente_ouverture: false,
+      modifier: false,
+      supprimer: false,
+      imprimer: false,
+      rejeter: false,
+      valider_commercial: false,
+      valider_operation: false,
+      valider_finances: false,
+      valider_dg: false,
+      ouvrir_dossier: false,
+    },
     logs: { voir: false, annuler: false },
   },
 };
@@ -273,7 +360,30 @@ function UsersPage({ menuTitle = 'Agents' }: UsersPageProps) {
       dupliquer_template: false,
       sauvegarder_template: false,
     },
-    'ao-appels-offres': { voir: true, creer: false, modifier: false, supprimer: false },
+    'ao-appels-offres': {
+      voir: true, creer: false, modifier: false, supprimer: false,
+      voir_fichiers: false, visualiser_fichiers: false, voir_menu_contextuel: false
+    },
+    'ao-archives': {
+      voir: true, creer: false, modifier: false, supprimer: false,
+      voir_donnees: true, upload_fichiers: false, upload_dossiers: false, recherche_avancee: true, voir_contenu_fichiers: true
+    },
+    dossiers: { voir: false },
+    'dossiers-fiche-financiere': {
+      voir: false,
+      voir_nouvelle_fiche: false,
+      voir_attente_validation: false,
+      voir_attente_ouverture: false,
+      modifier: false,
+      supprimer: false,
+      imprimer: false,
+      rejeter: false,
+      valider_commercial: false,
+      valider_operation: false,
+      valider_finances: false,
+      valider_dg: false,
+      ouvrir_dossier: false,
+    },
     fournisseurs: { voir: true, creer: false, modifier: false, supprimer: false },
     charges: { voir: true, creer: false, modifier: false, supprimer: false },
     centres: { voir: true, creer: false, modifier: false, supprimer: false },
@@ -896,7 +1006,30 @@ function UsersPage({ menuTitle = 'Agents' }: UsersPageProps) {
           dupliquer_template: false,
           sauvegarder_template: false,
         },
-        'ao-appels-offres': { voir: false, creer: false, modifier: false, supprimer: false },
+        'ao-appels-offres': {
+          voir: false, creer: false, modifier: false, supprimer: false,
+          voir_fichiers: false, visualiser_fichiers: false, voir_menu_contextuel: false
+        },
+        'ao-archives': {
+          voir: false, creer: false, modifier: false, supprimer: false,
+          voir_donnees: false, upload_fichiers: false, upload_dossiers: false, recherche_avancee: false, voir_contenu_fichiers: false
+        },
+        dossiers: { voir: false },
+        'dossiers-fiche-financiere': {
+          voir: false,
+          voir_nouvelle_fiche: false,
+          voir_attente_validation: false,
+          voir_attente_ouverture: false,
+          modifier: false,
+          supprimer: false,
+          imprimer: false,
+          rejeter: false,
+          valider_commercial: false,
+          valider_operation: false,
+          valider_finances: false,
+          valider_dg: false,
+          ouvrir_dossier: false,
+        },
         fournisseurs: { voir: true, creer: false, modifier: false, supprimer: false },
         charges: { voir: true, creer: false, modifier: false, supprimer: false },
         centres: { voir: true, creer: false, modifier: false, supprimer: false },
@@ -979,7 +1112,14 @@ function UsersPage({ menuTitle = 'Agents' }: UsersPageProps) {
           dupliquer_template: true,
           sauvegarder_template: true,
         },
-        'ao-appels-offres': { voir: true, creer: true, modifier: true, supprimer: true },
+        'ao-appels-offres': {
+          voir: true, creer: true, modifier: true, supprimer: true,
+          voir_fichiers: true, visualiser_fichiers: true, voir_menu_contextuel: true
+        },
+        'ao-archives': {
+          voir: true, creer: true, modifier: true, supprimer: true,
+          voir_donnees: true, upload_fichiers: true, upload_dossiers: true, recherche_avancee: true, voir_contenu_fichiers: true
+        },
         fournisseurs: { voir: true, creer: true, modifier: true, supprimer: true },
         charges: { voir: true, creer: true, modifier: true, supprimer: true },
         centres: { voir: true, creer: true, modifier: true, supprimer: true },
@@ -998,7 +1138,23 @@ function UsersPage({ menuTitle = 'Agents' }: UsersPageProps) {
         dr_est: { valider: true },
         dr_sud: { valider: true },
         dop_tout: { valider: true },
-        dg_tout: { valider: true }
+        dg_tout: { valider: true },
+        dossiers: { voir: true },
+        'dossiers-fiche-financiere': {
+          voir: true,
+          voir_nouvelle_fiche: true,
+          voir_attente_validation: true,
+          voir_attente_ouverture: true,
+          modifier: true,
+          supprimer: true,
+          imprimer: true,
+          rejeter: true,
+          valider_commercial: true,
+          valider_operation: true,
+          valider_finances: true,
+          valider_dg: true,
+          ouvrir_dossier: true,
+        },
       };
       setPermissions(adminPermissions);
     }
@@ -1028,7 +1184,7 @@ function UsersPage({ menuTitle = 'Agents' }: UsersPageProps) {
       subMenus: [
         { key: 'config-clients', label: 'Clients', actions: ['voir', 'creer', 'modifier', 'supprimer'] },
         { key: 'config-terminaux', label: 'Terminaux', actions: ['voir', 'creer', 'modifier', 'supprimer'] },
-        { key: 'config-entrepot-aeroportuaire', label: 'Entrepot Aeroportuaire', actions: ['voir', 'creer', 'modifier', 'supprimer'] },
+        { key: 'config-entrepot-aeroportuaire', label: 'Entrepôt sous douane', actions: ['voir', 'creer', 'modifier', 'supprimer'] },
         { key: 'config-lignes-maritimes', label: 'Lignes Maritimes', actions: ['voir', 'creer', 'modifier', 'supprimer'] },
         { key: 'config-compagnie-aerienne', label: 'Compagnie Aerienne', actions: ['voir', 'creer', 'modifier', 'supprimer'] },
         { key: 'config-transporteurs', label: 'Transporteurs', actions: ['voir', 'creer', 'modifier', 'supprimer'] },
@@ -1052,8 +1208,35 @@ function UsersPage({ menuTitle = 'Agents' }: UsersPageProps) {
       actions: ['voir'],
       subMenus: [
         { key: 'ao-cotations', label: 'Cotations', actions: ['voir', 'voir_menu_all', 'voir_menu_demande', 'voir_menu_draft', 'voir_menu_attente_validation', 'voir_menu_validees', 'voir_menu_annulees', 'voir_menu_gagnees', 'voir_mes_cotations', 'voir_cotations_region', 'voir_toutes_cotations', 'creer', 'modifier', 'mettre_a_jour', 'supprimer', 'dupliquer', 'annuler', 'valider_niveau_1', 'valider_niveau_2', 'marquer_gagne', 'creer_fiche_financiere', 'voir_template', 'creer_template', 'modifier_template', 'dupliquer_template', 'sauvegarder_template'] },
-        { key: 'ao-appels-offres', label: "Appels d'offres", actions: ['voir', 'creer', 'modifier', 'supprimer'] }
+        { key: 'ao-appels-offres', label: "Appels d'offres", actions: ['voir', 'creer', 'modifier', 'supprimer', 'voir_fichiers', 'visualiser_fichiers', 'voir_menu_contextuel'] },
+        { key: 'ao-archives', label: 'Archives', actions: ['voir', 'creer', 'modifier', 'supprimer', 'voir_donnees', 'upload_fichiers', 'upload_dossiers', 'recherche_avancee', 'voir_contenu_fichiers'] }
       ]
+    },
+    {
+      key: 'dossiers',
+      label: 'DOSSIERS',
+      actions: ['voir'],
+      subMenus: [
+        {
+          key: 'dossiers-fiche-financiere',
+          label: 'Fiche financière',
+          actions: [
+            'voir',
+            'voir_nouvelle_fiche',
+            'voir_attente_validation',
+            'voir_attente_ouverture',
+            'modifier',
+            'supprimer',
+            'imprimer',
+            'rejeter',
+            'valider_commercial',
+            'valider_operation',
+            'valider_finances',
+            'valider_dg',
+            'ouvrir_dossier',
+          ],
+        },
+      ],
     },
     {
       key: 'utilisateurs',
@@ -1080,6 +1263,9 @@ function UsersPage({ menuTitle = 'Agents' }: UsersPageProps) {
     gerer_permissions: 'Gérer permissions',
     annuler: 'Annuler action',
     exporter: 'Exporter Excel'
+    ,voir_fichiers: 'Voir fichiers'
+    ,visualiser_fichiers: 'Visualiser fichiers'
+    ,voir_menu_contextuel: 'Menu contextuel'
     ,dupliquer: 'Dupliquer'
     ,valider_niveau_1: 'Valider niveau 1'
     ,valider_niveau_2: 'Valider niveau 2'
@@ -1101,6 +1287,20 @@ function UsersPage({ menuTitle = 'Agents' }: UsersPageProps) {
     ,modifier_template: 'Modifier template'
     ,dupliquer_template: 'Dupliquer template'
     ,sauvegarder_template: 'Sauvegarder template'
+    ,voir_donnees: 'Voir données'
+    ,upload_fichiers: 'Uploader fichiers'
+    ,upload_dossiers: 'Uploader dossiers'
+    ,recherche_avancee: 'Recherche avancée'
+    ,voir_contenu_fichiers: 'Chercher dans contenu'
+    ,voir_nouvelle_fiche: 'Vue — Nouvelle fiche'
+    ,voir_attente_validation: 'Vue — En attente validation'
+    ,voir_attente_ouverture: 'Vue — En attente ouverture dossier'
+    ,imprimer: 'Imprimer'
+    ,valider_commercial: 'Valider — Commercial'
+    ,valider_operation: 'Valider — Opération'
+    ,valider_finances: 'Valider — Finances'
+    ,valider_dg: 'Valider — DG'
+    ,ouvrir_dossier: 'Ouvrir le dossier (depuis attente ouverture)'
   };
   const cotationPermissionGroups: Array<{ key: string; label: string; actions: string[] }> = [
     { key: 'menu_view', label: 'Vue menu', actions: ['voir_menu_all', 'voir_menu_demande', 'voir_menu_draft', 'voir_menu_attente_validation', 'voir_menu_validees', 'voir_menu_annulees', 'voir_menu_gagnees'] },
@@ -1110,7 +1310,25 @@ function UsersPage({ menuTitle = 'Agents' }: UsersPageProps) {
     { key: 'finance', label: 'Finance', actions: ['creer_fiche_financiere'] },
     { key: 'templates', label: 'Templates', actions: ['voir_template', 'creer_template', 'modifier_template', 'dupliquer_template', 'sauvegarder_template'] },
   ];
+  const dossiersFfPermissionGroups: Array<{ key: string; label: string; actions: string[] }> = [
+    { key: 'ff_views', label: 'Vues fiche financière', actions: ['voir', 'voir_nouvelle_fiche', 'voir_attente_validation', 'voir_attente_ouverture'] },
+    { key: 'ff_actions', label: 'Actions', actions: ['modifier', 'supprimer', 'imprimer', 'rejeter', 'ouvrir_dossier'] },
+    { key: 'ff_validation', label: 'Validation', actions: ['valider_commercial', 'valider_operation', 'valider_finances', 'valider_dg'] },
+  ];
   const getGroupedActions = (subMenuKey: string, actions: string[]) => {
+    if (subMenuKey === 'dossiers-fiche-financiere') {
+      const consumed = new Set<string>();
+      const grouped = dossiersFfPermissionGroups
+        .map((group) => ({
+          ...group,
+          actions: group.actions.filter((action) => actions.includes(action)),
+        }))
+        .filter((group) => group.actions.length > 0);
+      grouped.forEach((group) => group.actions.forEach((action) => consumed.add(action)));
+      const rest = actions.filter((action) => !consumed.has(action));
+      if (rest.length > 0) grouped.push({ key: 'other', label: 'Autres', actions: rest });
+      return grouped;
+    }
     if (subMenuKey !== 'ao-cotations') return [{ key: 'default', label: 'Actions', actions }];
     const consumed = new Set<string>();
     const grouped = cotationPermissionGroups
@@ -1146,6 +1364,11 @@ function UsersPage({ menuTitle = 'Agents' }: UsersPageProps) {
       id: 'ao-cotation',
       label: 'AO & Cotation',
       menus: ['ao-cotation']
+    },
+    {
+      id: 'dossiers',
+      label: 'Dossiers',
+      menus: ['dossiers']
     }
   ];
 

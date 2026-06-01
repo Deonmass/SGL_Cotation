@@ -1,0 +1,411 @@
+DOCUMENTATION - GRILLE DE FACTURATION
+=====================================
+
+Aperçu général de la fonctionnalité de grille de facturation développée dans l'application SGL ORIS.
+
+
+I. PROCESSUS D'ENREGISTREMENT DES DONNÉES
+========================================
+
+A. Création d'une nouvelle grille de facturation
+-------------------------------------------------
+- Point de départ : Formulaire d'ouverture de nouvelle grille
+- Champs obligatoires : Code grille, Type source, Référence cotation, PO Number, Client, Service vendu, Région, Devise
+- Gestionnaire dossier : Sélection depuis liste des agents disponibles
+- Mouvement : Type de mouvement (import/export)
+- Instruction facturation : Modalités de facturation
+- Catégorie nature : Classification de la nature de l'opération
+- Description nature : Détails spécifiques de la nature
+
+B. Règles de validation
+-----------------------
+- Code grille : Unique et obligatoire, format spécifique
+- PO Number : Validation de format numérique
+- Client : Sélection depuis base de données clients
+- Devise : Support des devises internationales (EUR, USD, XOF, etc.)
+- Service vendu : Mapping avec services configurés dans le système
+
+C. Sauvegarde automatique
+--------------------------
+- Autosave toutes les 30 secondes
+- Sauvegarde manuelle via bouton "Enregistrer"
+- Confirmation visuelle de sauvegarde réussie
+
+
+II. VUES ET DIFFÉRENTS CRANS
+=============================
+
+A. Vue principale - Liste des grilles
+--------------------------------------
+- Affichage en tableau avec pagination
+- Colonnes principales : Code, Client, Service, Date, Statut, Montant
+- Filtres multi-critères : Par client, période, statut, service
+- Tri : Par date, par montant, par statut
+- Actions rapides : Modifier, Supprimer, Duplicater, Exporter
+
+B. Vue détail - Fiche grille
+----------------------------
+- Onglet "Informations générales" : Données de base
+- Onglet "Lignes de facturation" : Détails des prestations
+- Onglet "Documents attachés" : Pièces jointes
+- Onglet "Historique" : Suivi des modifications
+- Onglet "Validation" : Workflow d'approbation
+
+C. Vue édition - Création/Modification
+---------------------------------------
+- Formulaire en plusieurs sections
+- Validation en temps réel
+- Aide contextuelle sur chaque champ
+- Prévisualisation avant sauvegarde
+
+D. Vue reporting - Tableaux de bord
+----------------------------------
+- Statistiques globales : Nombre de grilles, CA total
+- Graphiques : Répartition par client, par service, par période
+- Export : PDF, Excel, CSV
+- Filtrage temporel : Jour, semaine, mois, année
+
+
+III. RÈGLES MÉTIERS ÉTABLIES
+===========================
+
+A. Règles de calcul
+-------------------
+- Calcul automatique des montants HT et TTC
+- Application des taux de TVA selon la nature
+- Calcul des commissions et marges
+- Gestion des arrondis monétaires
+
+B. Règles de validation
+------------------------
+- Contrôle de cohérence entre devises
+- Vérification des limites de crédit client
+- Validation des dates (pas de date future)
+- Contrôle des doublons de code grille
+
+C. Règles de workflow
+---------------------
+- Création : Agent quelconque
+- Modification : Créateur ou administrateur
+- Validation : Superviseur ou gestionnaire
+- Suppression : Administrateur uniquement
+
+D. Règles d'intégration
+-----------------------
+- Synchronisation avec module clients
+- Liaison avec module comptabilité
+- Interface avec système de tarification
+- Export vers ERP externe
+
+
+IV. FONCTIONNALITÉS SPÉCIFIQUES
+===============================
+
+A. Gestion des lignes de facturation
+------------------------------------
+- Ajout/suppression dynamique de lignes
+- Types de lignes : Service, frais, remise
+- Calcul automatique des totaux
+- Support des multi-devises
+
+B. Gestion documentaire
+-----------------------
+- Upload de pièces justificatives
+- Formats supportés : PDF, JPG, PNG, DOC
+- Taille maximale : 10MB par fichier
+- Versionning des documents
+
+C. Notifications et alertes
+---------------------------
+- Email de confirmation création
+- Alerte d'échéance de paiement
+- Notification de validation
+- Rappel de documents manquants
+
+D. Export et impression
+------------------------
+- Génération PDF formaté
+- Export Excel avec formules
+- Impression en lot
+- Archivage automatique
+
+
+V. PROFILS UTILISATEURS ET DROITS
+==================================
+
+A. Agent de base
+-----------------
+- Création de grilles
+- Modification de ses propres grilles
+- Consultation des rapports personnels
+- Export de ses données
+
+B. Superviseur
+--------------
+- Validation des grilles
+- Modification de toutes les grilles
+- Accès aux rapports d'équipe
+- Gestion des utilisateurs
+
+C. Administrateur
+-----------------
+- Accès complet à toutes les fonctionnalités
+- Configuration des règles métiers
+- Gestion des paramètres système
+- Suppression des données
+
+
+VI. CONFIGURATION ET PARAMÉTRAGE
+=================================
+
+A. Paramètres généraux
+---------------------
+- Devise par défaut
+- Format des numéros
+- Langue de l'interface
+- Fuseau horaire
+
+B. Configuration des services
+-----------------------------
+- Liste des services vendus
+- Tarifs associés
+- Comptabilité analytique
+- Conditions de facturation
+
+C. Configuration des taxes
+--------------------------
+- Taux de TVA par pays
+- Taxes spécifiques par service
+- Règles d'exonération
+- Déclaration fiscale
+
+D. Configuration des workflows
+-------------------------------
+- Étapes de validation
+- Délais d'approbation
+- Notifications automatiques
+- Escalades
+
+
+VII. HISTORIQUE DES MODIFICATIONS
+=================================
+
+A. Traçabilité complète
+-----------------------
+- Qui a modifié : Utilisateur et timestamp
+- Quoi a été modifié : Champ avant/après
+- Pourquoi : Raison de la modification
+- Validation : Approbateur et date
+
+B. Versionning
+-------------
+- Sauvegarde automatique des versions
+- Comparaison entre versions
+- Restauration possible
+- Archivage des anciennes versions
+
+
+VIII. SÉCURITÉ ET CONFORMITÉ
+============================
+
+A. Sécurité des accès
+---------------------
+- Authentification forte
+- Sessions sécurisées
+- Chiffrement des données
+- Audit des accès
+
+B. Conformité réglementaire
+---------------------------
+- RGPD : Protection des données
+- Normes comptables : Plan comptable
+- Archivage légal : Durée de conservation
+- Export dématérialisé : Facture électronique
+
+
+IX. PERFORMANCES ET OPTIMISATION
+================================
+
+A. Performance
+--------------
+- Temps de réponse < 2 secondes
+- Gestion des gros volumes
+- Cache intelligent
+- Indexation optimisée
+
+B. Optimisation
+---------------
+- Compression des images
+- Chargement progressif
+- Requêtes SQL optimisées
+- Gestion mémoire efficace
+
+
+X. ÉVOLUTIONS ET FUTUR
+======================
+
+A. Fonctionnalités prévues
+--------------------------
+- Intelligence artificielle pour suggestions
+- Mobile app pour consultation
+- Interface API pour intégrations
+- Tableaux de bord avancés
+
+B. Améliorations continues
+--------------------------
+- Feedback utilisateur intégré
+- Mises à jour automatiques
+- Tests de charge réguliers
+- Veille technologique
+
+
+XI. FONCTIONNALITÉS RÉCENTES (MISE À JOUR MARS 2026)
+==================================================
+
+A. Système de Signature Électronique
+----------------------------------
+- Implémentation du système de validation par signature électronique
+- 4 niveaux de validation : Commerciale, Opération, Finance, Direction Régionale
+- Ordre de validation séquentiel obligatoire
+- Affichage des images de signature (fichier mass.png) dans les zones de validation
+- Modal SignaturesModal pour gestion des signatures personnelles
+- Service SignatureService pour la gestion des fichiers de signature
+
+B. Génération PDF Améliorée
+----------------------------
+- Génération PDF intégrée dans GrilleFacturationModal et RecapModal
+- Utilisation de html2canvas et jsPDF pour capture d'écran
+- Format A4 avec marges et bordures professionnelles
+- Support multi-pages automatique
+- Icône Font Awesome PDF avec spinner pendant génération
+- Nom de fichier automatique : Grille-Facturation-{code}-{date}.pdf
+
+C. Interface Utilisateur Optimisée
+----------------------------------
+- Arrière-plan blanc pour toutes les zones de validation
+- Suppression des effets de hover pour interface épurée
+- Images de signature incrustées avec objectFit: contain
+- Dimensions fixes : 180x90px pour toutes les signatures
+- Bordures subtiles (borderRadius: 2px) sans ombres
+
+D. Architecture Technique
+------------------------
+- Composants React : GrilleFacturationModal, RecapModal, SignaturesModal
+- Service dédié : SignatureService pour la gestion des signatures
+- Base de données Supabase pour la persistance des validations
+- Stockage local pour les images de signature (localStorage)
+- Gestion d'état avec useState et useEffect
+
+E. Workflow de Validation
+--------------------------
+1. Création de la grille par agent
+2. Validation Commerciale (première étape)
+3. Validation Opération (seconde étape)
+4. Validation Finance (troisième étape)
+5. Validation Direction Régionale (validation finale)
+6. Génération PDF final avec toutes les signatures
+
+F. Gestion des Signatures
+--------------------------
+- Upload d'images PNG/JPG/JPEG via SignaturesModal
+- Stockage dans le répertoire assets/signatures/
+- Nom de fichier fixe : Admin.png
+- Service de copie de fichier vers répertoire cible
+- Affichage automatique dans les modaux de validation
+
+G. Règles de Génération de Numéro de Dossier
+--------------------------------------------
+Champs obligatoires pour pouvoir générer un numéro de dossier :
+
+1. **Informations générales obligatoires :**
+   - Date d'Ouverture : Doit être remplie (champ avec astérisque rouge *)
+   - Date début estimé des opérations : Doit être remplie (champ avec astérisque rouge *)
+   - Mode de transport : Doit être sélectionné (aérien, route, ou maritime)
+
+2. **Validation du transport :**
+   - Le mode de transport doit être validé via le bouton "Valider le transport"
+   - Cette validation confirme le choix du mode et des options associées
+
+3. **Données de cargo selon mode de transport :**
+   - **Transport Aérien/Route :** Au moins un colis doit être enregistré
+   - **Transport Maritime FCL :** Au moins un conteneur doit être enregistré  
+   - **Transport Maritime LCL/RORO :** Au moins un colis doit être enregistré
+
+4. **Documentation obligatoire :**
+   - **Tableau de documentation :** Au moins un document doit être enregistré
+   - Chaque document doit avoir : type, numéro, date de réception
+   - Le document peut inclure un fichier attaché (optionnel)
+
+5. **Conditions de validation :**
+   - Tous les champs obligatoires doivent être non vides
+   - Le transport doit être validé (isTransportValidated = true)
+   - Les données de cargo doivent exister selon le mode choisi
+   - La documentation doit contenir au moins un enregistrement
+   - Le bouton "Générer le numéro de dossier" n'apparaît que si toutes ces conditions sont remplies
+
+6. **Format du numéro généré - Nomenclature basée sur NouvelleGrille :**
+   - Format : CCI CMA YYYY RR NNNN
+   - CCI : **Vrai code service** obtenu par requête directe à la base de données
+     - Requête : `ServicesService.searchServicesByName(nomService)` 
+     - Recherche exacte : `service.name === grilleData.service_vendu`
+     - Utilise le champ `code` de la table services
+     - Exemple : "Service Administratif Ponctuel" → "SAP" (code de la base)
+     - Exemple : "Commission" → "COM" (code de la base)
+     - Si service non trouvé ou erreur → 3 premières lettres du nom en majuscules
+     - **Note** : Requête SQL directe pour garantir le code exact de la base
+   - CMA : Initiales client (3 premières lettres du nom client, majuscules)
+   - YYYY : Année actuelle (ex: 2026)
+   - RR : Code région selon la logique exacte de NouvelleGrille :
+     - 'Région Ouest' → 01
+     - 'Région Est' → 02  
+     - 'Région Sud' → 03
+     - Par défaut → 01
+   - NNNN : Numéro d'incrémentation (4 chiffres, simulé pour l'instant)
+   - Exemple : SAPCLI2026010123 (si service=SAP, client=Client, région=Ouest)
+   - **Comparaison** : 
+     - Grille : FF2026010123 (préfixe "FF" fixe)
+     - Dossier : SAPCLI2026010123 (préfixe = code service + initiales client)
+   - **Performance** : Requête asynchrone à la base à chaque génération
+
+7. **Interface de génération - Nouvelle logique simplifiée :**
+   - **Étape 1** : Champs obligatoires remplis → Bouton "générer le numéro de dossier" (bleu) apparaît
+   - **Étape 2** : Au clic sur le bouton → Le bouton reste visible ET le numéro généré s'affiche à droite
+   - **Étape 3** : Plus de bouton "Enregistrer" (retiré de l'interface)
+   - **Design Header** : Fond blanc explicite, bordure #e9ecef, padding 20px, affichage HORIZONTAL avec espacement de 10px
+   - **Badges** : Dégradé gris neutre (e9ecef → bdc1c6) sans teinte rouge, hover vers gris plus foncé (bdc1c6 → a8b5c7)
+   - **Titre Modal** : Couleur blanche sur fond rouge (selon vos modifications)
+   - **Label Numéro** : Dégradé rouge (f99595 → c96767), police normale (font-family: inherit), sans hashtag (#)
+   - **Bouton Générer** : Style bleu dégradé, 180px min-width, 40px height, texte "générer le numéro de dossier" avec icône 📄
+   - **Police uniforme** : 13px, font-weight: 600 pour tous les éléments
+   - **Loading** : Spinner + "génération..." pendant la génération, bouton désactivé
+   - **Ordre d'affichage HORIZONTAL** : [Bouton Générer] → [Bouton Générer + Numéro] → [Bouton Générer + Numéro + Fermer]
+   - **Comportement** : Le bouton de génération ne disparaît jamais après le clic
+   - **Layout** : `display: flex`, `align-items: center`, `gap: 10px`, `height: 40px` uniforme
+
+8. **Actions automatiques lors de la génération :**
+   - **Logging complet** : Toutes les données du dossier sont logguées pour audit
+   - **Sauvegarde des données** : Formulaire, dates, transport, ETA, documentation, cargo
+   - **Mise à jour base de données** : Le numéro de dossier est associé à la grille
+   - **Notification de succès** : Confirmation que la génération a réussi
+   - **Gestion des erreurs** : En cas d'échec, le modal reste ouvert avec message d'erreur
+   - **État de chargement** : Feedback visuel pendant le traitement
+
+9. **Comportement du modal :**
+   - Le modal ne se ferme PAS automatiquement après génération
+   - L'utilisateur peut continuer à consulter ou modifier d'autres informations
+   - Le bouton de génération est remplacé par l'affichage du numéro
+   - L'utilisateur doit fermer manuellement le modal quand il a terminé
+
+CONCLUSION
+===========
+
+La grille de facturation constitue le cœur du système de gestion commerciale de SGL ORIS. Elle permet une gestion complète du cycle de vie des factures, de la création à la validation, en passant par le suivi et le reporting.
+
+Le système a été conçu pour être :
+- Flexible : Adaptable aux différents types d'opérations
+- Robuste : Fiabilité des données et processus
+- Évolutif : Capacité à intégrer de nouvelles fonctionnalités
+- Conforme : Respect des normes comptables et réglementaires
+- Moderne : Interface utilisateur épurée avec signatures électroniques
+
+Cette documentation servira de référence pour les utilisateurs, les développeurs et les administrateurs du système.

@@ -65,11 +65,9 @@ CREATE TABLE IF NOT EXISTS public.points_entree (
 CREATE TABLE IF NOT EXISTS public.bureau_douane (
   id bigint PRIMARY KEY DEFAULT nextval('public.bureau_douane_id_seq'::regclass),
   designation text,
-  designation_point_entree text,
-  mode_transport text,
+  region text,
   created_at timestamptz DEFAULT now(),
-  created_by text,
-  point_entree text
+  created_by text
 );
 
 -- entrepot_aeroportuaire

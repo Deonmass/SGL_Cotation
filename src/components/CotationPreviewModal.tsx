@@ -1,11 +1,17 @@
-import { Fragment, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Check, ChevronDown, ClipboardEdit, FileText, Loader2, Plus, RefreshCw, Trash2, X } from 'lucide-react';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ArrowDown, ArrowUp, Check, ChevronDown, ClipboardEdit, Download, FileText, Loader2, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { PDFDocument } from 'pdf-lib';
 import Swal from 'sweetalert2';
 import logo2 from '../images/logo2.png';
 import { getHeaderOptionValues } from '../constants/headerFieldOptions';
 import { useAuth } from '../contexts/AuthContext';
+
+const termsAndConditionsPdfUrl = new URL('../docs/Termes and conditions.pdf', import.meta.url).href;
+
+/** Référence stable pour le défaut de `availableNotesByType` (évite un nouveau `{}` à chaque rendu → relances infinies du useEffect d’aperçu PDF). */
+const EMPTY_AVAILABLE_NOTES_BY_TYPE: Record<string, string[]> = {};
 
 type CotationPreviewRow = {
   code?: string;
@@ -221,6 +227,14 @@ interface CotationPreviewModalProps {
   templateReadOnly?: boolean;
   onEnableTemplateEdit?: () => void;
   onRefreshAllData?: () => void;
+  /** Classe z-index du voile (ex. z-[200] pour s’afficher au-dessus d’un autre modal plein écran). */
+  overlayZClass?: string;
+  /** Affiche uniquement l’aperçu du PDF d’export (sans achat + CGV), dans un iframe — sans téléchargement. */
+  embedExportPdfInIframe?: boolean;
+  /** Avec embedExportPdfInIframe : panneau PDF intégré (sans voile modal plein écran). */
+  embedExportPdfInline?: boolean;
+  /** Actions à droite de la barre d’outils (ex. Détail complet) en mode inline. */
+  embedInlineToolbarEnd?: ReactNode;
 }
 
 export default function CotationPreviewModal({
@@ -232,12 +246,13 @@ export default function CotationPreviewModal({
   addingDocuments = false,
   pocOptions,
   selectedPocId,
+  clientAddress,
   fallbackPocEmail,
   noteSections = [],
   onOpenAddNotesModal,
   showAddNotesModal = false,
   onCloseAddNotesModal,
-  availableNotesByType = {},
+  availableNotesByType = EMPTY_AVAILABLE_NOTES_BY_TYPE,
   selectedNoteKeys = [],
   onToggleNoteSelection,
   onRemoveNote,
@@ -306,6 +321,10 @@ export default function CotationPreviewModal({
   templateReadOnly = false,
   onEnableTemplateEdit,
   onRefreshAllData,
+  overlayZClass = 'z-50',
+  embedExportPdfInIframe = false,
+  embedExportPdfInline = false,
+  embedInlineToolbarEnd,
 }: CotationPreviewModalProps) {
   const { agent } = useAuth();
   const [isLeftPanelHidden, setIsLeftPanelHidden] = useState(false);
@@ -315,6 +334,11 @@ export default function CotationPreviewModal({
   const [lineContextMenu, setLineContextMenu] = useState<{ x: number; y: number; index: number; category: string } | null>(null);
   const [printingWithPurchases, setPrintingWithPurchases] = useState(false);
   const [printingWithoutPurchases, setPrintingWithoutPurchases] = useState(false);
+  const [embedPdfUrlSans, setEmbedPdfUrlSans] = useState<string | null>(null);
+  const [embedPdfUrlAvec, setEmbedPdfUrlAvec] = useState<string | null>(null);
+  const [embedPdfTab, setEmbedPdfTab] = useState<'sans' | 'avec'>('sans');
+  const [embedPdfLoading, setEmbedPdfLoading] = useState(false);
+  const [embedPdfError, setEmbedPdfError] = useState<string | null>(null);
   const printContentRef = useRef<HTMLDivElement | null>(null);
   const printNotesRef = useRef<HTMLDivElement | null>(null);
   const [editingLineIndex, setEditingLineIndex] = useState<number | null>(null);
@@ -559,26 +583,35 @@ export default function CotationPreviewModal({
     if (normalizedStatus.includes('soumise')) return 'bg-indigo-600 text-white';
     return 'bg-gray-600 text-white';
   })();
-  const handleExportPdf = async (withPurchases: boolean) => {
+  const handleExportPdf = async (
+    withPurchases: boolean,
+    options?: { download?: boolean; silent?: boolean }
+  ): Promise<Blob | void> => {
+    const download = options?.download !== false;
+    const silent = options?.silent === true;
     const langEn = (() => {
       const v = String(row?.Langue || row?.langue || '').trim().toLowerCase();
       return v.includes('english') || v.includes('anglais') || v === 'en';
     })();
-    if (withPurchases) {
-      setPrintingWithPurchases(true);
-    } else {
-      setPrintingWithoutPurchases(true);
+    if (download) {
+      if (withPurchases) {
+        setPrintingWithPurchases(true);
+      } else {
+        setPrintingWithoutPurchases(true);
+      }
     }
-    void Swal.fire({
-      title: langEn ? 'Preparing PDF…' : 'Préparation du PDF…',
-      text: langEn ? 'Please wait.' : 'Veuillez patienter.',
-      allowOutsideClick: false,
-      allowEscapeKey: false,
-      showConfirmButton: false,
-      didOpen: () => {
-        Swal.showLoading();
-      },
-    });
+    if (!silent) {
+      void Swal.fire({
+        title: langEn ? 'Preparing PDF…' : 'Préparation du PDF…',
+        text: langEn ? 'Please wait.' : 'Veuillez patienter.',
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        showConfirmButton: false,
+        didOpen: () => {
+          Swal.showLoading();
+        },
+      });
+    }
     await new Promise((resolve) => setTimeout(resolve, 120));
     try {
       const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
@@ -1059,24 +1092,152 @@ export default function CotationPreviewModal({
       const filename = withPurchases
         ? `cotation-${String(row?.code || 'preview')}-avec-achats.pdf`
         : `cotation-${String(row?.code || 'preview')}-sans-achats.pdf`;
-      doc.save(filename);
-      Swal.close();
+
+      let outBlob: Blob;
+      if (withPurchases) {
+        outBlob = doc.output('blob');
+      } else {
+        const generatedBytes = doc.output('arraybuffer');
+        const termsResponse = await fetch(termsAndConditionsPdfUrl);
+        if (!termsResponse.ok) {
+          throw new Error(`Impossible de charger Termes and conditions.pdf (${termsResponse.status})`);
+        }
+        const termsBytes = await termsResponse.arrayBuffer();
+        const mergedPdf = await PDFDocument.create();
+        const generatedPdf = await PDFDocument.load(generatedBytes);
+        const termsPdf = await PDFDocument.load(termsBytes);
+        const generatedPages = await mergedPdf.copyPages(generatedPdf, generatedPdf.getPageIndices());
+        generatedPages.forEach((page) => mergedPdf.addPage(page));
+        const termsPages = await mergedPdf.copyPages(termsPdf, termsPdf.getPageIndices());
+        termsPages.forEach((page) => mergedPdf.addPage(page));
+        const mergedBytes = await mergedPdf.save();
+        outBlob = new Blob([mergedBytes], { type: 'application/pdf' });
+      }
+
+      if (download) {
+        const url = URL.createObjectURL(outBlob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      }
+
+      if (!silent) Swal.close();
+      return download ? undefined : outBlob;
     } catch (error) {
       console.error('[print-with-purchases-error]', error);
-      Swal.close();
-      await Swal.fire({
-        icon: 'error',
-        title: langEn ? 'Export failed' : 'Export impossible',
-        text: error instanceof Error ? error.message : String(error),
-      });
+      if (!silent) {
+        Swal.close();
+        await Swal.fire({
+          icon: 'error',
+          title: langEn ? 'Export failed' : 'Export impossible',
+          text: error instanceof Error ? error.message : String(error),
+        });
+      }
+      throw error;
     } finally {
-      if (withPurchases) {
-        setPrintingWithPurchases(false);
-      } else {
-        setPrintingWithoutPurchases(false);
+      if (download) {
+        if (withPurchases) {
+          setPrintingWithPurchases(false);
+        } else {
+          setPrintingWithoutPurchases(false);
+        }
       }
     }
   };
+  const handleExportPdfRef = useRef(handleExportPdf);
+  handleExportPdfRef.current = handleExportPdf;
+
+  const embedPdfUrlsRef = useRef<{ sans: string | null; avec: string | null }>({ sans: null, avec: null });
+  const embedPdfGenRef = useRef(0);
+
+  useEffect(() => {
+    const revokeAll = () => {
+      const { sans, avec } = embedPdfUrlsRef.current;
+      if (sans) URL.revokeObjectURL(sans);
+      if (avec) URL.revokeObjectURL(avec);
+      embedPdfUrlsRef.current = { sans: null, avec: null };
+    };
+
+    if (!embedExportPdfInIframe || !isOpen || !row) {
+      revokeAll();
+      setEmbedPdfUrlSans(null);
+      setEmbedPdfUrlAvec(null);
+      setEmbedPdfError(null);
+      setEmbedPdfLoading(false);
+      setEmbedPdfTab('sans');
+      return;
+    }
+    let cancelled = false;
+    const gen = ++embedPdfGenRef.current;
+    revokeAll();
+    setEmbedPdfUrlSans(null);
+    setEmbedPdfUrlAvec(null);
+    setEmbedPdfTab('sans');
+    setEmbedPdfLoading(true);
+    setEmbedPdfError(null);
+    void (async () => {
+      try {
+        const [blobSans, blobAvec] = await Promise.all([
+          handleExportPdfRef.current(false, { download: false, silent: true }),
+          handleExportPdfRef.current(true, { download: false, silent: true }),
+        ]);
+        if (cancelled || gen !== embedPdfGenRef.current) return;
+        if (!blobSans || !blobAvec) {
+          if (!cancelled && gen === embedPdfGenRef.current) {
+            setEmbedPdfError('Aperçu PDF incomplet (génération).');
+          }
+          return;
+        }
+        const urlSans = URL.createObjectURL(blobSans);
+        const urlAvec = URL.createObjectURL(blobAvec);
+        if (cancelled || gen !== embedPdfGenRef.current) {
+          URL.revokeObjectURL(urlSans);
+          URL.revokeObjectURL(urlAvec);
+          return;
+        }
+        embedPdfUrlsRef.current = { sans: urlSans, avec: urlAvec };
+        setEmbedPdfUrlSans(urlSans);
+        setEmbedPdfUrlAvec(urlAvec);
+      } catch (e) {
+        if (!cancelled && gen === embedPdfGenRef.current) {
+          setEmbedPdfError(e instanceof Error ? e.message : String(e));
+        }
+      } finally {
+        if (!cancelled && gen === embedPdfGenRef.current) setEmbedPdfLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+      revokeAll();
+    };
+  }, [
+    embedExportPdfInIframe,
+    isOpen,
+    row,
+    quotationDetails,
+    cargoHeaders,
+    noteSections,
+    availableNotesByType,
+    selectedPocId,
+    templateMode,
+    fallbackPocEmail,
+    clientAddress,
+    // getPreparedByLabel : ne pas mettre ici (souvent inline `() => …` → nouvelle ref à chaque rendu → boucle « Génération… »).
+  ]);
+
+  useEffect(() => {
+    if (!embedExportPdfInIframe || embedExportPdfInline || !isOpen || !row) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [embedExportPdfInIframe, embedExportPdfInline, isOpen, row, onClose]);
+
   const handlePrintWithPurchases = async () => {
     await handleExportPdf(true);
   };
@@ -1108,7 +1269,9 @@ export default function CotationPreviewModal({
   const effectiveCanDuplicateCotation = canDuplicateCotation && canDuplicateByPermission && canUpdateByPermission;
   const effectiveCanValidateCotation = canValidateCotation && canValidateByRules;
   const effectiveShowRejectAction = showRejectAction && canRejectByRules;
-  const effectiveCanShowRejectHistory = canShowRejectHistory && canShowRejectHistoryByRules;
+  const effectiveCanShowRejectHistory =
+    canShowRejectHistory &&
+    (canShowRejectHistoryByRules || Boolean(String(row?.rejet || '').trim()));
   const effectiveShowWonAction = showWonAction && canShowWonByRules;
   const effectiveShowPrimaryCotationActions = showPrimaryCotationActions && effectiveCanUpdateCotation;
   if (!isOpen || !row) return null;
@@ -1453,8 +1616,176 @@ export default function CotationPreviewModal({
     normalizedCargoHeaders.filter((_, index) => index % 3 === columnIndex)
   );
 
+  if (embedExportPdfInIframe) {
+    const activePdfUrl = embedPdfTab === 'avec' ? embedPdfUrlAvec : embedPdfUrlSans;
+    const handleEmbedPdfDownload = () => {
+      const url = embedPdfTab === 'avec' ? embedPdfUrlAvec : embedPdfUrlSans;
+      if (!url) return;
+      const fname =
+        embedPdfTab === 'sans'
+          ? `cotation-${String(row.code || 'preview')}-sans-achats.pdf`
+          : `cotation-${String(row.code || 'preview')}-avec-achats.pdf`;
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fname;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    };
+    const embedPdfPanel = (
+      <div
+        className={
+          embedExportPdfInline
+            ? 'flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-white'
+            : 'flex w-[min(calc(100vw-1.5rem),880px)] max-w-full max-h-[min(calc(100dvh-1.5rem),960px)] flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xl'
+        }
+        role={embedExportPdfInline ? undefined : 'dialog'}
+        aria-modal={embedExportPdfInline ? undefined : true}
+        aria-labelledby={embedExportPdfInline ? undefined : 'cotation-pdf-preview-title'}
+        onClick={embedExportPdfInline ? undefined : (e) => e.stopPropagation()}
+      >
+        <div
+          className={`flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 ${
+            embedExportPdfInline ? 'px-3 py-2' : 'flex-col gap-2 px-3 py-2 sm:px-4 sm:py-3'
+          }`}
+        >
+          {embedExportPdfInline ? (
+            <>
+              <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 shadow-sm">
+                <button
+                  type="button"
+                  onClick={() => setEmbedPdfTab('sans')}
+                  className={`rounded-md px-3 py-1.5 text-left text-xs font-semibold transition-colors ${
+                    embedPdfTab === 'sans' ? 'bg-rose-700 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {labels.exportWithoutPurchases}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEmbedPdfTab('avec')}
+                  className={`rounded-md px-3 py-1.5 text-left text-xs font-semibold transition-colors ${
+                    embedPdfTab === 'avec' ? 'bg-rose-700 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {labels.exportWithPurchases}
+                </button>
+              </div>
+              {embedInlineToolbarEnd ? (
+                <div className="flex shrink-0 items-center gap-2">{embedInlineToolbarEnd}</div>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <div className="flex w-full flex-wrap items-center justify-between gap-2">
+                <h3 id="cotation-pdf-preview-title" className="min-w-0 truncate text-sm font-semibold text-slate-900">
+                  {isEnglish ? 'PDF preview' : 'Aperçu PDF'} — {row.code || '-'}
+                </h3>
+                <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    disabled={!activePdfUrl || embedPdfLoading}
+                    onClick={handleEmbedPdfDownload}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-600/35 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-900 shadow-sm hover:bg-emerald-100 disabled:pointer-events-none disabled:opacity-45"
+                  >
+                    <Download size={16} />
+                    {isEnglish ? 'Download' : 'Télécharger'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-sm hover:bg-slate-50"
+                  >
+                    <X size={16} />
+                    {isEnglish ? 'Close' : 'Fermer'}
+                  </button>
+                </div>
+              </div>
+              <div className="flex w-full flex-wrap items-center gap-2">
+                <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 shadow-sm">
+                  <button
+                    type="button"
+                    onClick={() => setEmbedPdfTab('sans')}
+                    className={`rounded-md px-3 py-1.5 text-left text-xs font-semibold transition-colors ${
+                      embedPdfTab === 'sans' ? 'bg-rose-700 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    {labels.exportWithoutPurchases}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEmbedPdfTab('avec')}
+                    className={`rounded-md px-3 py-1.5 text-left text-xs font-semibold transition-colors ${
+                      embedPdfTab === 'avec' ? 'bg-rose-700 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    {labels.exportWithPurchases}
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+        <div
+          className={`relative min-h-0 flex-1 ${
+            embedExportPdfInline ? 'overflow-hidden bg-white' : 'flex flex-col overflow-y-auto bg-slate-100/90 p-2 sm:p-3'
+          }`}
+        >
+          {embedPdfLoading && (
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/90 backdrop-blur-[1px]">
+              <div className="flex items-center gap-2 text-sm text-slate-700">
+                <Loader2 className="animate-spin" size={22} />
+                {isEnglish ? 'Generating previews…' : 'Génération des aperçus…'}
+              </div>
+            </div>
+          )}
+          {embedPdfError ? (
+            <div className="absolute inset-x-0 top-0 z-10 m-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900">
+              {embedPdfError}
+            </div>
+          ) : null}
+          {activePdfUrl ? (
+            <iframe
+              key={embedPdfTab}
+              title={
+                embedPdfTab === 'avec'
+                  ? isEnglish
+                    ? 'Quotation PDF (with purchases)'
+                    : 'PDF cotation (avec achats)'
+                  : isEnglish
+                    ? 'Quotation PDF (without purchases)'
+                    : 'PDF cotation (sans achats)'
+              }
+              src={`${activePdfUrl}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`}
+              className={
+                embedExportPdfInline
+                  ? 'absolute inset-0 h-full w-full border-0 bg-white'
+                  : 'w-full flex-1 rounded-lg border border-slate-300 bg-white shadow-inner min-h-[max(20rem,min(65vh,calc(100dvh-11rem)))]'
+              }
+            />
+          ) : null}
+        </div>
+      </div>
+    );
+
+    if (embedExportPdfInline) {
+      return embedPdfPanel;
+    }
+
+    return (
+      <div
+        className={`fixed inset-0 flex items-center justify-center bg-black/55 p-3 sm:p-5 ${overlayZClass}`}
+        role="presentation"
+        onClick={onClose}
+      >
+        {embedPdfPanel}
+      </div>
+    );
+  }
+
   return (
-    <div className="fixed inset-0 z-50 bg-black/60">
+    <div className={`fixed inset-0 bg-black/60 ${overlayZClass}`}>
       <div className="flex h-full w-full flex-col bg-white">
         <div className="border-b border-slate-700 bg-slate-900 px-5 py-3">
           <div className="flex items-center justify-between">

@@ -24,13 +24,14 @@ import {
   FileSignature,
   ClipboardList,
   FileSpreadsheet,
+  Wallet,
   CircleDashed,
   Clock3,
   Plus,
   CheckCircle2,
-  XCircle,
   Ban,
   Trophy,
+  FolderOpen,
   ChevronsLeft,
   ChevronsRight
 } from 'lucide-react';
@@ -96,7 +97,54 @@ function Sidebar({ activeMenu, onMenuChange, isCollapsed = false, onToggleCollap
             { id: 'ao-cotations-gagnee', label: 'Gagnées', icon: Trophy },
           ],
         },
-        { id: 'ao-appels-offres', label: "Appels d'offres", icon: ClipboardList },
+        {
+          id: 'ao-appels-offres',
+          label: "Appels d'offres",
+          icon: ClipboardList,
+          childItems: [
+            { id: 'ao-appels-offres-nouveau', label: "Nouvel Appel d'Offre", icon: Plus },
+            { id: 'ao-appels-offres-statistique', label: 'Statistique', icon: FileText },
+            { id: 'ao-appels-offres-donnees', label: 'Donnees', icon: ClipboardList },
+          ],
+        },
+        {
+          id: 'ao-archives',
+          label: 'Archives',
+          icon: FileArchive,
+          childItems: [
+            { id: 'ao-archives-cotations', label: 'Cotations', icon: FileText },
+            { id: 'ao-archives-ao', label: 'AO', icon: FolderOpen },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'dossiers',
+      label: 'DOSSIERS',
+      icon: FolderOpen,
+      subItems: [
+        { id: 'dossiers-nouveau-dossier', label: 'Nouveau dossier', icon: Plus },
+        {
+          id: 'dossiers-fiche-financiere',
+          label: 'Fiche Financière',
+          icon: Wallet,
+          childItems: [
+            { id: 'dossiers-fiche-financiere-nouvelle', label: 'Nouvelle fiche', icon: Plus },
+            { id: 'dossiers-fiche-financiere-attente-validation', label: 'En attente Validation', icon: Clock3 },
+            { id: 'dossiers-fiche-financiere-attente-ouverture-dossier', label: 'En attente Ouverture dossier', icon: FileText },
+          ],
+        },
+        {
+          id: 'dossiers-ouvert',
+          label: 'Dossiers ouvert',
+          icon: FolderOpen,
+          childItems: [
+            { id: 'dossiers-ouvert-file-attente', label: "File d'attente", icon: Clock3 },
+            { id: 'dossiers-ouvert-a-livrer', label: 'A livrer', icon: CheckCircle2 },
+            { id: 'dossiers-ouvert-a-cloturer', label: 'A clôturer', icon: ClipboardList },
+            { id: 'dossiers-ouvert-a-facturer', label: 'A facturer', icon: FileText },
+          ],
+        },
       ],
     },
     {
@@ -106,7 +154,7 @@ function Sidebar({ activeMenu, onMenuChange, isCollapsed = false, onToggleCollap
       subItems: [
         { id: 'config-clients', label: 'Clients', icon: Briefcase },
         { id: 'config-terminaux', label: 'Terminaux', icon: Warehouse },
-        { id: 'config-entrepot-aeroportuaire', label: 'Entrepot Aeroportuaire', icon: Warehouse },
+        { id: 'config-entrepot-aeroportuaire', label: 'Entrepôt sous douane', icon: Warehouse },
         { id: 'config-lignes-maritimes', label: 'Lignes Maritimes', icon: Ship },
         { id: 'config-compagnie-aerienne', label: 'Compagnie Aerienne', icon: Plane },
         { id: 'config-transporteurs', label: 'Transporteurs', icon: Truck },
@@ -182,6 +230,40 @@ function Sidebar({ activeMenu, onMenuChange, isCollapsed = false, onToggleCollap
       hasPermission('ao-cotation', action) ||
       hasPermission('paramettre', action)
     );
+  };
+
+  const canViewDossiersNav = () =>
+    canView('paramettre') ||
+    canView('dossiers') ||
+    hasPermission('dossiers-fiche-financiere', 'voir') ||
+    hasPermission('dossiers-fiche-financiere', 'voir_nouvelle_fiche') ||
+    hasPermission('dossiers-fiche-financiere', 'voir_attente_validation') ||
+    hasPermission('dossiers-fiche-financiere', 'voir_attente_ouverture') ||
+    hasPermission('dossiers-fiche-financiere', 'ouvrir_dossier');
+
+  const canViewDossiersFfGroup = () =>
+    canView('paramettre') ||
+    canView('dossiers') ||
+    hasPermission('dossiers-fiche-financiere', 'voir') ||
+    hasPermission('dossiers-fiche-financiere', 'voir_nouvelle_fiche') ||
+    hasPermission('dossiers-fiche-financiere', 'voir_attente_validation') ||
+    hasPermission('dossiers-fiche-financiere', 'voir_attente_ouverture');
+
+  const canViewDossiersOuvertGroup = () =>
+    canView('paramettre') ||
+    canView('dossiers') ||
+    hasPermission('dossiers-fiche-financiere', 'ouvrir_dossier');
+
+  const canViewFfChildMenu = (childId: string) => {
+    if (canView('paramettre') || canView('dossiers')) return true;
+    if (hasPermission('dossiers-fiche-financiere', 'voir')) return true;
+    const permissionByRoute: Record<string, string> = {
+      'dossiers-fiche-financiere-nouvelle': 'voir_nouvelle_fiche',
+      'dossiers-fiche-financiere-attente-validation': 'voir_attente_validation',
+      'dossiers-fiche-financiere-attente-ouverture-dossier': 'voir_attente_ouverture',
+    };
+    const action = permissionByRoute[childId];
+    return Boolean(action && hasPermission('dossiers-fiche-financiere', action));
   };
 
   const iconTooltip = (label: string) => (
@@ -554,7 +636,8 @@ function Sidebar({ activeMenu, onMenuChange, isCollapsed = false, onToggleCollap
             'dashboard': { bar: 'bg-blue-600', accent: 'text-blue-400', activeBg: 'bg-blue-700' },
             'configurations': { bar: 'bg-amber-600', accent: 'text-amber-400', activeBg: 'bg-amber-700' },
             'users': { bar: 'bg-emerald-600', accent: 'text-emerald-400', activeBg: 'bg-emerald-700' },
-            'ao-cotation': { bar: 'bg-violet-600', accent: 'text-violet-400', activeBg: 'bg-violet-700' }
+            'ao-cotation': { bar: 'bg-violet-600', accent: 'text-violet-400', activeBg: 'bg-violet-700' },
+            'dossiers': { bar: 'bg-rose-600', accent: 'text-rose-400', activeBg: 'bg-rose-700' }
           };
 
           const menuColor = menuColorMap[item.id] || { bar: 'bg-slate-600', accent: 'text-slate-400', activeBg: 'bg-slate-700' };
@@ -564,13 +647,16 @@ function Sidebar({ activeMenu, onMenuChange, isCollapsed = false, onToggleCollap
             'dashboard': 'dashboard',
             'configurations': 'paramettre',
             'users': 'utilisateurs',
-            'ao-cotation': 'paramettre'
+            'ao-cotation': 'paramettre',
           };
 
           const requiredPermission = itemPermissionMap[item.id];
           const canViewAoGroup =
-            canView('ao-cotations') || canView('ao-appels-offres');
+            canView('ao-cotations') || canView('ao-appels-offres') || canView('ao-archives');
           if (item.id === 'ao-cotation' && !canViewAoGroup) {
+            return null;
+          }
+          if (item.id === 'dossiers' && !canViewDossiersNav()) {
             return null;
           }
           if (requiredPermission && item.id !== 'ao-cotation' && !canView(requiredPermission)) {
@@ -625,19 +711,29 @@ function Sidebar({ activeMenu, onMenuChange, isCollapsed = false, onToggleCollap
                               ? 'ao-cotations'
                             : (subItem.id.startsWith('ao-cotations-'))
                               ? 'ao-cotations'
-                            : (subItem.id === 'ao-appels-offres')
+                            : (subItem.id === 'ao-appels-offres' || subItem.id.startsWith('ao-appels-offres-'))
                               ? 'ao-appels-offres'
+                            : (subItem.id === 'ao-archives' || subItem.id.startsWith('ao-archives-'))
+                              ? 'ao-archives'
                             : (subItem.id.startsWith('config-') || subItem.id.startsWith('labels-'))
                               ? 'paramettre'
                               : undefined;
 
+                        const hideDossiersFfGroup = subItem.id === 'dossiers-fiche-financiere' && !canViewDossiersFfGroup();
+                        const hideDossiersOuvertGroup = subItem.id === 'dossiers-ouvert' && !canViewDossiersOuvertGroup();
+
                         const canViewAoSubItem =
-                          (subItem.id === 'ao-cotations' || subItem.id === 'ao-appels-offres')
-                            ? canView(requiredSubPermission || '')
-                            : true;
+                          hideDossiersFfGroup || hideDossiersOuvertGroup
+                            ? false
+                            : (subItem.id === 'ao-cotations' || subItem.id === 'ao-appels-offres' || subItem.id.startsWith('ao-appels-offres-') || subItem.id === 'ao-archives' || subItem.id.startsWith('ao-archives-'))
+                              ? canView(requiredSubPermission || '')
+                              : true;
 
                         if (requiredSubPermission && !canViewAoSubItem) {
                           return null; // Masquer ce sous-élément si pas de permission
+                        }
+                        if (!requiredSubPermission && !canViewAoSubItem) {
+                          return null;
                         }
 
                         if (subItem.childItems?.length) {
@@ -668,6 +764,9 @@ function Sidebar({ activeMenu, onMenuChange, isCollapsed = false, onToggleCollap
                                   {subItem.childItems.map((childItem) => {
                                     const ChildIcon = childItem.icon;
                                     if (subItem.id === 'ao-cotations' && !canViewCotationChildMenu(childItem.id)) {
+                                      return null;
+                                    }
+                                    if (subItem.id === 'dossiers-fiche-financiere' && !canViewFfChildMenu(childItem.id)) {
                                       return null;
                                     }
                                     return (

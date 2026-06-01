@@ -109,21 +109,20 @@ const configByMenu: Record<string, EntityConfig> = {
     title: 'Bureau douane',
     fields: [
       { key: 'designation', label: 'Designation', required: true },
-      { key: 'designation_point_entree', label: "Designation point d'entree" },
-      { key: 'mode_transport', label: 'Mode transport', type: 'select' },
-      { key: 'point_entree', label: "Point d'entree" },
+      { key: 'region', label: 'Region' },
       { key: 'created_by', label: 'Cree par', readOnly: true },
     ],
-    searchFields: ['designation', 'designation_point_entree', 'mode_transport', 'point_entree', 'created_by'],
+    searchFields: ['designation', 'region', 'created_by'],
   },
   'config-entrepot-aeroportuaire': {
     table: 'entrepot_aeroportuaire',
-    title: 'Entrepot aeroportuaire',
+    title: 'Entrepôt sous douane',
     fields: [
       { key: 'designation', label: 'Designation', required: true },
+      { key: 'mode de transport', label: 'Mode transport', type: 'select' },
       { key: 'created_by', label: 'Cree par', readOnly: true },
     ],
-    searchFields: ['designation', 'created_by'],
+    searchFields: ['designation', 'mode de transport', 'created_by'],
   },
   'config-terminaux': {
     table: 'terminaux',
@@ -159,9 +158,9 @@ const configByMenu: Record<string, EntityConfig> = {
     table: 'shipping_documents',
     title: 'Shipping documents',
     fields: [
-      { key: 'designation', label: 'Designation', required: true },
-      { key: 'mode_transport', label: 'Mode transport', type: 'select' },
-      { key: 'created_by', label: 'Cree par', readOnly: true },
+      { key: 'designation', label: 'Désignation', required: true },
+      { key: 'mode_transport', label: 'Modes de transport', type: 'select', required: true },
+      { key: 'created_by', label: 'Créé par' },
     ],
     searchFields: ['designation', 'mode_transport', 'created_by'],
   },
@@ -284,6 +283,12 @@ const defaultMenuText: Record<string, string> = {
   'labels-management': 'Selectionnez un sous-menu dans la section Gestion des libelles.',
 };
 
+const SHIPPING_DOC_MODE_OPTIONS = [
+  { value: 'aerien' as const, label: 'aerien' },
+  { value: 'maritime' as const, label: 'maritime' },
+  { value: 'routier' as const, label: 'routier' },
+];
+
 export default function ConfigurationsPage({ activeMenu = 'configurations', menuTitle = 'Configurations' }: ConfigurationsPageProps) {
   const { agent } = useAuth();
   const { canCreate, canEdit, canDelete, canView, hasPermission } = usePermission();
@@ -296,6 +301,8 @@ export default function ConfigurationsPage({ activeMenu = 'configurations', menu
   const [formData, setFormData] = useState<GenericRow>({});
   const [saving, setSaving] = useState(false);
   const [selectedLibelleModes, setSelectedLibelleModes] = useState<string[]>([]);
+  const [selectedShippingDocModes, setSelectedShippingDocModes] = useState<string[]>([]);
+  const [shippingDocAgentOptions, setShippingDocAgentOptions] = useState<Array<{ Nom?: string | null; email?: string | null }>>([]);
 
   const [clientCategories, setClientCategories] = useState<string[]>([]);
   const [showCategoryModal, setShowCategoryModal] = useState(false);
@@ -543,7 +550,7 @@ export default function ConfigurationsPage({ activeMenu = 'configurations', menu
       void loadRegionOptions();
     }
     if (entity?.table === 'bureau_douane') {
-      void loadPointsEntreeOptions();
+      void loadRegionOptions();
     }
     if (entity?.table === 'headers') {
       void loadServiceOptions();
@@ -553,6 +560,14 @@ export default function ConfigurationsPage({ activeMenu = 'configurations', menu
       void loadNoteTypeOptions();
     }
   }, [entity?.table]);
+
+  useEffect(() => {
+    if (!isModalOpen || entity?.table !== 'shipping_documents') return;
+    void (async () => {
+      const { data, error } = await supabase.from('AGENTS').select('Nom, email').order('Nom', { ascending: true });
+      if (!error && data) setShippingDocAgentOptions(data);
+    })();
+  }, [isModalOpen, entity?.table]);
 
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
@@ -661,9 +676,13 @@ export default function ConfigurationsPage({ activeMenu = 'configurations', menu
       else if (field.type === 'boolean') initialData[field.key] = true;
       else initialData[field.key] = '';
     });
+    if (entity.table === 'shipping_documents') {
+      initialData.created_by = String(agent?.Nom || agent?.email || '').trim();
+    }
     setEditingRow(null);
     setFormData(initialData);
     setSelectedLibelleModes([]);
+    setSelectedShippingDocModes([]);
     if (entity.table === 'notes') {
       setNoteEntries([{ designation_fr: '', designation_eng: '' }]);
     }
@@ -684,6 +703,7 @@ export default function ConfigurationsPage({ activeMenu = 'configurations', menu
     setEditingRow(row);
     setFormData(nextData);
     setSelectedLibelleModes([]);
+    setSelectedShippingDocModes([]);
     if (entity.table === 'notes') {
       setNoteEntries([
         {
@@ -711,6 +731,7 @@ export default function ConfigurationsPage({ activeMenu = 'configurations', menu
     setEditingRow(null);
     setFormData({});
     setSelectedLibelleModes([]);
+    setSelectedShippingDocModes([]);
     setNoteEntries([{ designation_fr: '', designation_eng: '' }]);
     setHeaderEntries([{ designation_fr: '', designation_en: '', type_du_champs: 'Zone de saisie', option: '', ordre: '1' }]);
   };
@@ -744,6 +765,11 @@ export default function ConfigurationsPage({ activeMenu = 'configurations', menu
 
   const saveRow = async () => {
     if (!entity) return;
+    if (entity.table === 'shipping_documents' && !editingRow) {
+      if (selectedShippingDocModes.length === 0) {
+        return Swal.fire('Champ requis', 'Cochez au moins un mode de transport (aerien, maritime ou routier).', 'warning');
+      }
+    }
     for (const field of entity.fields) {
       const isHandledByBatchTable =
         !editingRow &&
@@ -763,6 +789,9 @@ export default function ConfigurationsPage({ activeMenu = 'configurations', menu
       ) {
         continue;
       }
+      if (!editingRow && entity.table === 'shipping_documents' && field.key === 'mode_transport') {
+        continue;
+      }
       if (field.required && !String(formData[field.key] ?? '').trim()) {
         Swal.fire('Champ requis', `${field.label} est obligatoire.`, 'warning');
         return;
@@ -772,6 +801,9 @@ export default function ConfigurationsPage({ activeMenu = 'configurations', menu
     const payload: GenericRow = {};
     entity.fields.forEach((field) => {
       if (field.readOnly) return;
+      if (!editingRow && entity.table === 'shipping_documents' && field.key === 'mode_transport') {
+        return;
+      }
       const rawValue = formData[field.key];
       if (field.key === 'terminaux_ids') {
         const ids = Array.isArray(rawValue)
@@ -787,7 +819,12 @@ export default function ConfigurationsPage({ activeMenu = 'configurations', menu
       else payload[field.key] = rawValue === '' ? null : rawValue;
     });
     if ('created_by' in (rows[0] || {}) || entity.fields.some((f) => f.key === 'created_by')) {
-      payload.created_by = agent?.email || agent?.Nom || 'SYSTEM';
+      if (entity.table === 'shipping_documents') {
+        const fromForm = String(formData.created_by ?? '').trim();
+        payload.created_by = fromForm || agent?.email || agent?.Nom || 'SYSTEM';
+      } else {
+        payload.created_by = agent?.email || agent?.Nom || 'SYSTEM';
+      }
     }
     if ('creeted_by' in (rows[0] || {}) || entity.fields.some((f) => f.key === 'creeted_by')) {
       payload.creeted_by = agent?.email || agent?.Nom || 'SYSTEM';
@@ -852,6 +889,19 @@ export default function ConfigurationsPage({ activeMenu = 'configurations', menu
       const rowsToInsert = selectedLibelleModes.map((mode) => ({
         ...payload,
         mode_transport: mode,
+      }));
+      response = await supabase.from(entity.table).insert(rowsToInsert);
+    } else if (entity.table === 'shipping_documents' && !editingRow && selectedShippingDocModes.length > 0) {
+      const des = String(formData.designation || '').trim();
+      if (!des) {
+        setSaving(false);
+        return Swal.fire('Champ requis', 'La désignation est obligatoire.', 'warning');
+      }
+      const createdByVal = String(formData.created_by ?? '').trim() || agent?.email || agent?.Nom || 'SYSTEM';
+      const rowsToInsert = selectedShippingDocModes.map((mode_transport) => ({
+        designation: des,
+        mode_transport,
+        created_by: createdByVal,
       }));
       response = await supabase.from(entity.table).insert(rowsToInsert);
     } else {
@@ -1800,7 +1850,13 @@ export default function ConfigurationsPage({ activeMenu = 'configurations', menu
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/40 p-4">
           <div className={`w-full rounded-xl bg-white shadow-xl ${entity.table === 'headers' ? 'max-w-6xl' : 'max-w-3xl'}`}>
             <div className="flex items-center justify-between border-b px-5 py-3">
-              <h3 className="text-lg font-semibold text-slate-900">{editingRow ? `Modifier - ${entity.title}` : `Nouveau - ${entity.title}`}</h3>
+              <h3 className="text-lg font-semibold text-slate-900">
+                {editingRow
+                  ? `Modifier - ${entity.title}`
+                  : entity.table === 'shipping_documents'
+                    ? 'Ajouter un nouveau document'
+                    : `Nouveau - ${entity.title}`}
+              </h3>
               <button onClick={closeModal} className="rounded p-1 hover:bg-slate-100"><X size={18} /></button>
             </div>
             <div className={`grid grid-cols-1 gap-4 p-5 ${entity.table === 'libelle' ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
@@ -1810,7 +1866,15 @@ export default function ConfigurationsPage({ activeMenu = 'configurations', menu
                 .filter((f) => !(entity.table === 'headers' && !editingRow && (f.key === 'designation_fr' || f.key === 'designation_en' || f.key === 'Type du champs' || f.key === 'option' || f.key === 'ordre')))
                 .map((field) => (
                 <div key={field.key} className="contents">
-                <div className={entity.table === 'clients' && field.key === 'adresse_facturation' ? 'md:col-span-2' : ''}>
+                <div
+                  className={
+                    entity.table === 'clients' && field.key === 'adresse_facturation'
+                      ? 'md:col-span-2'
+                      : entity.table === 'shipping_documents' && field.key === 'mode_transport' && !editingRow
+                        ? 'md:col-span-2'
+                        : ''
+                  }
+                >
                   <div className="mb-1 flex items-center justify-between">
                     <label className="block text-sm font-medium text-slate-700">{field.label}{field.required ? ' *' : ''}</label>
                     {entity.table === 'clients' && field.key === 'categorie' && (
@@ -1840,8 +1904,8 @@ export default function ConfigurationsPage({ activeMenu = 'configurations', menu
                     {entity.table === 'terminaux' && field.key === 'region' && canAddRegion && (
                       <button type="button" onClick={() => void quickAddSelectOption('region')} className="text-xs font-semibold text-blue-600 hover:text-blue-700">Ajouter</button>
                     )}
-                    {entity.table === 'bureau_douane' && (field.key === 'point_entree' || field.key === 'designation_point_entree') && canAddPointEntree && (
-                      <button type="button" onClick={() => void quickAddSelectOption('point_entree')} className="text-xs font-semibold text-blue-600 hover:text-blue-700">Ajouter</button>
+                    {entity.table === 'bureau_douane' && field.key === 'region' && canAddRegion && (
+                      <button type="button" onClick={() => void quickAddSelectOption('region')} className="text-xs font-semibold text-blue-600 hover:text-blue-700">Ajouter</button>
                     )}
                     {entity.table === 'notes' && field.key === 'Code additionnel' && canAddCodeAdditionnel && (
                       <button type="button" onClick={() => void quickAddCodeAdditionnel()} className="text-xs font-semibold text-blue-600 hover:text-blue-700">Ajouter</button>
@@ -1858,7 +1922,55 @@ export default function ConfigurationsPage({ activeMenu = 'configurations', menu
                       </button>
                       <span className="text-sm text-slate-700">{formData[field.key] ? 'Actif' : 'Inactif'}</span>
                     </div>
-                  ) : field.type === 'select' && entity.table !== 'libelle' && (field.key === 'mode_transport' || field.key === 'Mode transport' || field.key === 'mode de transport') ? (
+                  ) : entity.table === 'shipping_documents' && field.key === 'mode_transport' && !editingRow ? (
+                    <fieldset className="space-y-2 rounded-lg border border-slate-100 bg-slate-50/80 p-3">
+                      <p className="text-xs text-slate-500">
+                        Un enregistrement par mode coché sera créé dans la table shipping_documents.
+                      </p>
+                      <div className="flex flex-col gap-2">
+                        {SHIPPING_DOC_MODE_OPTIONS.map(({ value, label }) => {
+                          const checked = selectedShippingDocModes.includes(value);
+                          return (
+                            <label key={value} className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={(e) => {
+                                  setSelectedShippingDocModes((prev) =>
+                                    e.target.checked ? [...prev, value] : prev.filter((m) => m !== value)
+                                  );
+                                }}
+                                className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                              />
+                              <span>{label}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </fieldset>
+                  ) : entity.table === 'shipping_documents' && field.key === 'created_by' ? (
+                    <>
+                      <input
+                        list="shipping-doc-agents-datalist"
+                        autoComplete="off"
+                        value={formData[field.key] ?? ''}
+                        onChange={(e) => setFormData((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                        placeholder="Rechercher un agent ou saisir un nom"
+                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                      <datalist id="shipping-doc-agents-datalist">
+                        {Array.from(
+                          new Set(
+                            shippingDocAgentOptions.flatMap((a) =>
+                              [String(a.Nom || '').trim(), String(a.email || '').trim()].filter(Boolean)
+                            )
+                          )
+                        ).map((v) => (
+                          <option key={v} value={v} />
+                        ))}
+                      </datalist>
+                    </>
+                  ) : field.type === 'select' && entity.table !== 'libelle' && !(entity.table === 'shipping_documents' && !editingRow) && (field.key === 'mode_transport' || field.key === 'Mode transport' || field.key === 'mode de transport') ? (
                     <select
                       value={formData[field.key] ?? ''}
                       onChange={(e) => setFormData((prev) => ({ ...prev, [field.key]: e.target.value }))}
@@ -2105,7 +2217,7 @@ export default function ConfigurationsPage({ activeMenu = 'configurations', menu
                         <option key={option} value={option}>{option}</option>
                       ))}
                     </select>
-                  ) : entity.table === 'points_entree' && field.key === 'region' ? (
+                  ) : (entity.table === 'points_entree' || entity.table === 'bureau_douane') && field.key === 'region' ? (
                     <select
                       value={formData[field.key] ?? ''}
                       onChange={(e) => setFormData((prev) => ({ ...prev, [field.key]: e.target.value }))}
@@ -2115,39 +2227,6 @@ export default function ConfigurationsPage({ activeMenu = 'configurations', menu
                       {regionOptions.map((option) => (
                         <option key={option} value={option}>{option}</option>
                       ))}
-                    </select>
-                  ) : entity.table === 'bureau_douane' && (field.key === 'point_entree' || field.key === 'designation_point_entree') ? (
-                    <select
-                      value={formData[field.key] ?? ''}
-                      onChange={(e) => setFormData((prev) => ({ ...prev, [field.key]: e.target.value }))}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                    >
-                      <option value="">Selectionner point d'entree</option>
-                      {pointsEntreeOptions.map((option) => (
-                        <option key={option} value={option}>{option}</option>
-                      ))}
-                    </select>
-                  ) : entity.table === 'bureau_douane' && field.key === 'mode_transport' ? (
-                    <select
-                      value={formData[field.key] ?? ''}
-                      onChange={(e) => setFormData((prev) => ({ ...prev, [field.key]: e.target.value }))}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                    >
-                      <option value="">Selectionner mode transport</option>
-                      <option value="Aérien">Aérien</option>
-                      <option value="Maritime">Maritime</option>
-                      <option value="Routier">Routier</option>
-                    </select>
-                  ) : entity.table === 'shipping_documents' && field.key === 'mode_transport' ? (
-                    <select
-                      value={formData[field.key] ?? ''}
-                      onChange={(e) => setFormData((prev) => ({ ...prev, [field.key]: e.target.value }))}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                    >
-                      <option value="">Selectionner mode transport</option>
-                      <option value="Aérien">Aérien</option>
-                      <option value="Maritime">Maritime</option>
-                      <option value="Routier">Routier</option>
                     </select>
                   ) : entity.table === 'clients' && field.key === 'pays_sige' ? (
                     <>
@@ -2193,6 +2272,11 @@ export default function ConfigurationsPage({ activeMenu = 'configurations', menu
                       type={field.type === 'number' ? 'number' : 'text'}
                       value={formData[field.key] ?? ''}
                       onChange={(e) => setFormData((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                      placeholder={
+                        entity.table === 'shipping_documents' && field.key === 'designation'
+                          ? 'Entrez la désignation du document'
+                          : undefined
+                      }
                       className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                   )}
@@ -2393,7 +2477,7 @@ export default function ConfigurationsPage({ activeMenu = 'configurations', menu
             <div className="flex justify-end gap-2 border-t px-5 py-3">
               <button onClick={closeModal} className="rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50">Annuler</button>
               <button onClick={saveRow} disabled={saving} className="rounded-lg bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-600 px-4 py-2 text-sm text-white hover:from-indigo-700 hover:via-blue-700 hover:to-cyan-700 disabled:opacity-60">
-                {saving ? 'Enregistrement...' : 'Enregistrer'}
+                {saving ? 'Enregistrement...' : entity.table === 'shipping_documents' && !editingRow ? 'Ajouter' : 'Enregistrer'}
               </button>
             </div>
           </div>

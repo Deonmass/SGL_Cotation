@@ -1,0 +1,2037 @@
+import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useToast, ToastContainer } from '../../components/Toast'
+import Tabs from '../../components/Tabs'
+import { grilleFacturationService, type GrilleFacturation } from '../../services/grilleFacturationService'
+
+
+export default function GrilleFacturation() {
+  const navigate = useNavigate()
+  const toast = useToast()
+  
+  const [factures, setFactures] = useState<GrilleFacturation[]>([])
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; item: GrilleFacturation | null }>({ x: 0, y: 0, item: null })
+  const [selectedRow, setSelectedRow] = useState<number | null>(null)
+  const [showDetails, setShowDetails] = useState(false)
+  const [selectedFacture, setSelectedFacture] = useState<GrilleFacturation | null>(null)
+  const [activeRegion, setActiveRegion] = useState<'ouest' | 'est' | 'sud' | 'dashboard'>('dashboard')
+  const [searchTerm, setSearchTerm] = useState('')
+  const [searchFocused, setSearchFocused] = useState(false)
+  const [showFilterBlock, setShowFilterBlock] = useState(false)
+  const [showFilterModal, setShowFilterModal] = useState(false)
+  const [isRefreshing, setIsRefreshing] = useState(false)
+  const [refreshProgress, setRefreshProgress] = useState(0)
+  const [filters, setFilters] = useState({
+    year: new Date().getFullYear().toString(),
+    month: '',
+    service: '',
+    validationLevel: 'all'
+  })
+  const [filterMenuPosition, setFilterMenuPosition] = useState({ x: 0, y: 0 })
+
+  // Charger les données depuis la base de données
+  useEffect(() => {
+    const loadFactures = async () => {
+      try {
+        const data = await grilleFacturationService.getAllGrilles()
+        setFactures(data)
+      } catch (error) {
+        console.error('Erreur lors du chargement des données:', error)
+        toast.error('Erreur lors du chargement des données de facturation', 'Erreur')
+      }
+    }
+    
+    loadFactures()
+  }, [])
+
+  // Filtrage des factures par région et filtres appliqués
+  const filteredFactures = factures.filter(facture => {
+    // Filtrage par région selon les IDs
+    let regionMatch = false
+    if (activeRegion === 'dashboard') {
+      regionMatch = true // Dashboard affiche toutes les factures
+    } else if (activeRegion === 'ouest') {
+      regionMatch = ['1', '2', '3', '4', '5'].includes(facture.id.toString())
+    } else if (activeRegion === 'est') {
+      regionMatch = ['6', '7', '8', '9', '10'].includes(facture.id.toString())
+    } else if (activeRegion === 'sud') {
+      regionMatch = ['11', '12', '13', '14', '15'].includes(facture.id.toString())
+    }
+
+    // Filtre de recherche
+    const searchMatch = searchTerm === '' || 
+      facture.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      facture.client.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      facture.service_vendu.toLowerCase().includes(searchTerm.toLowerCase())
+
+    // Filtre par année
+    const factureYear = new Date(facture.created_at).getFullYear().toString()
+    const yearMatch = filters.year === '' || factureYear === filters.year
+
+    // Filtre par mois
+    const factureMonth = new Date(facture.created_at).getMonth() + 1
+    const monthMatch = filters.month === '' || factureMonth.toString() === filters.month
+
+    // Filtre par service
+    const serviceMatch = filters.service === '' || facture.service_vendu.toLowerCase().includes(filters.service.toLowerCase())
+
+    // Filtre par niveau de validation
+    const validationMatch = filters.validationLevel === 'all' || facture.validation_commercial === filters.validationLevel
+
+    return regionMatch && searchMatch && yearMatch && monthMatch && serviceMatch && validationMatch
+  })
+
+  // Données filtrées pour le dashboard (toutes les factures avec filtres appliqués)
+  const dashboardFilteredFactures = factures.filter(facture => {
+    // Filtre de recherche
+    const searchMatch = searchTerm === '' || 
+      facture.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      facture.client.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      facture.service_vendu.toLowerCase().includes(searchTerm.toLowerCase())
+
+    // Filtre par année
+    const factureYear = new Date(facture.created_at || '').getFullYear().toString()
+    const yearMatch = filters.year === '' || factureYear === filters.year
+
+    // Filtre par mois
+    const factureMonth = new Date(facture.created_at || '').getMonth() + 1
+    const monthMatch = filters.month === '' || factureMonth.toString() === filters.month
+
+    // Filtre par service
+    const serviceMatch = filters.service === '' || facture.service_vendu.toLowerCase().includes(filters.service.toLowerCase())
+
+    // Filtre par niveau de validation
+    const validationMatch = filters.validationLevel === 'all' || facture.validation_commercial === filters.validationLevel
+
+    return searchMatch && yearMatch && monthMatch && serviceMatch && validationMatch
+  })
+
+  // Statistiques basées sur la région active
+  const getRegionStats = () => {
+    let regionFactures: FacturationItem[]
+    
+    if (activeRegion === 'dashboard') {
+      regionFactures = dashboardFilteredFactures // Utilise les données filtrées pour le dashboard
+    } else if (activeRegion === 'ouest') {
+      regionFactures = factures.filter(facture => facture.id === '1' || facture.id === '2')
+    } else if (activeRegion === 'est') {
+      regionFactures = factures.filter(facture => facture.id === '3' || facture.id === '4')
+    } else if (activeRegion === 'sud') {
+      regionFactures = factures.filter(facture => facture.id === '5')
+    } else {
+      regionFactures = []
+    }
+    
+    return {
+      total: regionFactures.reduce((sum, f) => sum + f.vente, 0),
+      achat_total: regionFactures.reduce((sum, f) => sum + f.achat, 0),
+      marge_total: regionFactures.reduce((sum, f) => sum + f.marge, 0),
+      count: regionFactures.length
+    }
+  }
+
+  // Statistiques par région pour le dashboard (avec filtres appliqués)
+  const getRegionStatsForDashboard = () => {
+    const ouestFactures = dashboardFilteredFactures.filter(facture => ['1', '2', '3', '4', '5'].includes(facture.id))
+    const estFactures = dashboardFilteredFactures.filter(facture => ['6', '7', '8', '9', '10'].includes(facture.id))
+    const sudFactures = dashboardFilteredFactures.filter(facture => ['11', '12', '13', '14', '15'].includes(facture.id))
+    
+    return {
+      ouest: {
+        total: ouestFactures.reduce((sum, f) => sum + f.vente, 0),
+        achat: ouestFactures.reduce((sum, f) => sum + f.achat, 0),
+        marge: ouestFactures.reduce((sum, f) => sum + f.marge, 0),
+        count: ouestFactures.length
+      },
+      est: {
+        total: estFactures.reduce((sum, f) => sum + f.vente, 0),
+        achat: estFactures.reduce((sum, f) => sum + f.achat, 0),
+        marge: estFactures.reduce((sum, f) => sum + f.marge, 0),
+        count: estFactures.length
+      },
+      sud: {
+        total: sudFactures.reduce((sum, f) => sum + f.vente, 0),
+        achat: sudFactures.reduce((sum, f) => sum + f.achat, 0),
+        marge: sudFactures.reduce((sum, f) => sum + f.marge, 0),
+        count: sudFactures.length
+      }
+    }
+  }
+
+  // Calcul des statistiques basées sur les données filtrées affichées dans le tableau
+  const stats = {
+    total: filteredFactures.reduce((sum, f) => sum + f.vente, 0),
+    achat_total: filteredFactures.reduce((sum, f) => sum + f.achat, 0),
+    marge_total: filteredFactures.reduce((sum, f) => sum + f.marge, 0),
+    count: filteredFactures.length
+  }
+  
+  const dashboardRegionStats = getRegionStatsForDashboard()
+
+  const getValidationColor = (niveau: string) => {
+    switch (niveau) {
+      case 'en_attente': return '#6c757d'
+      case 'niveau_1': return '#007bff'
+      case 'niveau_2': return '#ffc107'
+      case 'niveau_3': return '#fd7e14'
+      case 'valide': return '#28a745'
+      default: return '#6c757d'
+    }
+  }
+
+  const getValidationText = (niveau: string) => {
+    switch (niveau) {
+      case 'en_attente': return 'En attente'
+      case 'niveau_1': return 'Niveau 1'
+      case 'niveau_2': return 'Niveau 2'
+      case 'niveau_3': return 'Niveau 3'
+      case 'valide': return 'Validé'
+      default: return niveau
+    }
+  }
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD'
+    }).format(amount)
+  }
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('fr-FR')
+  }
+
+  const handleContextMenu = (e: React.MouseEvent, item: GrilleFacturation) => {
+    e.preventDefault()
+    setSelectedRow(item.id)
+    
+    // Calculer la position optimale pour le menu contextuel
+    const menuWidth = 180
+    const menuHeight = 250 // Approximation de la hauteur du menu
+    const viewportWidth = window.innerWidth
+    const viewportHeight = window.innerHeight
+    
+    let x = e.clientX
+    let y = e.clientY
+    
+    // Ajuster la position horizontale si le menu dépasse à droite
+    if (x + menuWidth > viewportWidth) {
+      x = viewportWidth - menuWidth - 10
+    }
+    
+    // Ajuster la position verticale si le menu dépasse en bas
+    if (y + menuHeight > viewportHeight) {
+      y = viewportHeight - menuHeight - 10
+    }
+    
+    // S'assurer que le menu ne dépasse pas à gauche ou en haut
+    x = Math.max(10, x)
+    y = Math.max(10, y)
+    
+    setContextMenu({ x, y, item })
+  }
+
+  const handleContextMenuAction = (action: string, item: FacturationItem) => {
+    switch (action) {
+      case 'visualiser':
+        setSelectedFacture(item)
+        setShowDetails(true)
+        break
+      case 'modifier':
+        toast.info(`Modification de ${item.reference} en cours...`, 'Modification')
+        break
+      case 'supprimer':
+        toast.success(`Suppression de ${item.reference} effectuée`, 'Suppression')
+        setFactures(prev => prev.filter(f => f.id !== item.id))
+        break
+      case 'imprimer':
+        toast.info(`Impression de ${item.reference} en cours...`, 'Impression')
+        break
+      case 'ouvrirDossier':
+        if (item.validation_commercial === 'validé' && item.validation_operation === 'validé' && item.validation_finances === 'validé') {
+          // Rediriger vers la page NouveauDossier avec les données de la grille
+          toast.info(`Ouverture du dossier ${item.reference}...`, 'Ouverture')
+          
+          // Préparer les données pour le formulaire NouveauDossier
+          const grilleDataForDossier = {
+            reference: item.reference,
+            client: item.client,
+            service: item.service,
+            vente: item.vente,
+            achat: item.achat,
+            marge: item.marge,
+            marge_pourcentage: item.marge_pourcentage,
+            validation_commercial: item.validation_commercial,
+            validation_operation: item.validation_operation,
+            validation_finances: item.validation_finances,
+            validation_dg: item.validation_dg,
+            date_emission: item.date_emission
+          }
+          
+          // Naviguer vers NouveauDossier avec les données
+          navigate('/nouveau-dossier', { 
+            state: { 
+              grilleData: grilleDataForDossier,
+              fromGrilleFacturation: true 
+            } 
+          })
+        } else {
+          toast.warning(`Seules les grilles validées peuvent être ouvertes`, 'Attention')
+        }
+        break
+    }
+    setContextMenu({ x: 0, y: 0, item: null })
+    setSelectedRow(null)
+  }
+
+  const handleSearch = (term: string) => {
+    setSearchTerm(term)
+  }
+
+  const handleClearSearch = () => {
+    setSearchTerm('')
+    toast.info('Recherche réinitialisée', 'Recherche')
+  }
+
+  const handleRefresh = () => {
+    setIsRefreshing(true)
+    setRefreshProgress(0)
+    
+    // Simulation de progression
+    const progressInterval = setInterval(() => {
+      setRefreshProgress(prev => {
+        if (prev >= 100) {
+          clearInterval(progressInterval)
+          return 100
+        }
+        return prev + 20
+      })
+    }, 300)
+    
+    // Simulation de chargement des données
+    setTimeout(() => {
+      setIsRefreshing(false)
+      setRefreshProgress(0)
+      // Simuler une mise à jour des données (ici on pourrait recharger les données)
+      console.log('Données actualisées')
+    }, 2000)
+  }
+
+  const handleExportExcel = () => {
+    toast.info('Exportation vers Excel en cours...', 'Export')
+    // Simuler un export
+    setTimeout(() => {
+      toast.success('Exportation vers Excel réussie', 'Export')
+    }, 1500)
+  }
+
+  const handleFilterClick = (e?: React.MouseEvent) => {
+    if (e) {
+      e.stopPropagation() // Empêche la propagation du clic
+    }
+    console.log('handleFilterClick appelé, showFilterBlock actuel:', showFilterBlock)
+    // Inverser l'état du bloc de filtres
+    setShowFilterBlock(!showFilterBlock)
+  }
+
+  const handleFilterChange = (filterType: string, value: string) => {
+    setFilters(prev => ({
+      ...prev,
+      [filterType]: value
+    }))
+  }
+
+  const handleDateRangeChange = (type: 'start' | 'end', value: string) => {
+    // Cette fonction n'est plus utilisée avec les nouveaux filtres
+  }
+
+  // Générer les années disponibles pour les filtres
+  const getAvailableYears = () => {
+    const currentYear = new Date().getFullYear()
+    const years = []
+    for (let i = currentYear; i >= currentYear - 5; i--) {
+      years.push(i.toString())
+    }
+    return years
+  }
+
+  // Générer les mois disponibles
+  const getAvailableMonths = () => [
+    { value: '1', label: 'Janvier' },
+    { value: '2', label: 'Février' },
+    { value: '3', label: 'Mars' },
+    { value: '4', label: 'Avril' },
+    { value: '5', label: 'Mai' },
+    { value: '6', label: 'Juin' },
+    { value: '7', label: 'Juillet' },
+    { value: '8', label: 'Août' },
+    { value: '9', label: 'Septembre' },
+    { value: '10', label: 'Octobre' },
+    { value: '11', label: 'Novembre' },
+    { value: '12', label: 'Décembre' }
+  ]
+
+  const handleClickOutside = () => {
+    setContextMenu({ x: 0, y: 0, item: null })
+    setSelectedRow(null)
+  }
+
+  useEffect(() => {
+    const handleGlobalClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement
+      
+      // Vérifier si le clic vient du bouton filtres (avec l'icône .fa-filter)
+      const filterButtonElement = target.closest('button')
+      const isFilterButton = filterButtonElement?.querySelector('.fa-filter')
+      
+      // Fermer le bloc seulement si on clique sur le bouton filtres et qu'il est déjà ouvert
+      if (showFilterBlock && isFilterButton) {
+        setShowFilterBlock(false)
+      }
+      
+      if (contextMenu.item) {
+        handleClickOutside()
+      }
+      
+      if (showFilterModal) {
+        setShowFilterModal(false)
+      }
+    }
+
+    document.addEventListener('click', handleGlobalClick)
+    return () => {
+      document.removeEventListener('click', handleGlobalClick)
+    }
+  }, [contextMenu.item, showFilterBlock, showFilterModal])
+
+  return (
+    <>
+      <style>{`
+        .grille-facturation {
+          padding: 0;
+          font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .progress-bar-container {
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          height: 3px;
+          background-color: rgba(220, 53, 69, 0.1);
+          z-index: 9999;
+        }
+        
+        .progress-bar {
+          height: 100%;
+          background: linear-gradient(90deg, #dc3545 0%, #ff6b6b 100%);
+          transition: width 0.3s ease;
+          box-shadow: 0 0 4px rgba(220, 53, 69, 0.5);
+        }
+        
+                
+        .stats-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+          gap: 20px;
+          margin-bottom: 30px;
+          padding: 0 20px;
+        }
+        
+        .stat-card {
+          background: white;
+          padding: 20px;
+          border-radius: 8px;
+          box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+          border-left: 4px solid #007bff;
+        }
+        
+        .stat-card.success {
+          border-left-color: #28a745;
+        }
+        
+        .stat-card.warning {
+          border-left-color: #ffc107;
+        }
+        
+        .stat-card.danger {
+          border-left-color: #dc3545;
+        }
+        
+        .stat-value {
+          font-size: 24px;
+          font-weight: bold;
+          margin-bottom: 5px;
+        }
+        
+        .stat-label {
+          color: #666;
+          font-size: 14px;
+        }
+        
+        .filters-section {
+          background: white;
+          padding: 20px;
+          border-radius: 8px;
+          box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+          margin-bottom: 20px;
+        }
+        
+        .filters-row {
+          display: grid;
+          grid-template-columns: 2fr 1fr 1fr auto;
+          gap: 15px;
+          align-items: center;
+        }
+        
+        .filter-input, .filter-select {
+          padding: 10px;
+          border: 1px solid #ddd;
+          border-radius: 4px;
+          font-size: 14px;
+        }
+        
+        .filter-input:focus, .filter-select:focus {
+          outline: none;
+          border-color: #007bff;
+          box-shadow: 0 0 0 2px rgba(0,123,255,0.25);
+        }
+        
+        .table-container {
+          background: white;
+          border-radius: 8px;
+          box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+          overflow: hidden;
+          padding: 0 20px;
+          marginright:20px;
+        }
+        
+        .data-table {
+          width: 100%;
+          border-collapse: collapse;
+        }
+        
+        .data-table th {
+          background: #f8f9fa;
+          padding: 12px;
+          text-align: left;
+          font-weight: 600;
+          color: #333;
+          border-bottom: 2px solid #dee2e6;
+        }
+        
+        .data-table td {
+          padding: 12px;
+          border-bottom: 1px solid #dee2e6;
+        }
+        
+        .data-table tr:hover {
+          background: #f8f9fa;
+          transform: translateY(-1px);
+          box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+          transition: all 0.2s ease;
+        }
+        
+        .data-table tr.selected {
+          background: #e9ecef !important;
+        }
+        
+        .status-badge {
+          padding: 4px 8px;
+          border-radius: 4px;
+          font-size: 12px;
+          font-weight: 600;
+          color: white;
+        }
+        
+        .type-badge {
+          padding: 2px 6px;
+          border-radius: 3px;
+          font-size: 11px;
+          font-weight: 600;
+          color: white;
+        }
+        
+        .action-buttons {
+          display: flex;
+          gap: 5px;
+        }
+        
+        .btn-action {
+          padding: 4px 8px;
+          border: none;
+          border-radius: 3px;
+          cursor: pointer;
+          font-size: 12px;
+          transition: all 0.3s ease;
+        }
+        
+        .btn-view {
+          background: #007bff;
+          color: white;
+        }
+        
+        .btn-view:hover {
+          background: #0056b3;
+        }
+        
+        .btn-export {
+          background: #28a745;
+          color: white;
+          padding: 10px 20px;
+          border: none;
+          border-radius: 4px;
+          cursor: pointer;
+          font-weight: 600;
+          transition: all 0.3s ease;
+        }
+        
+        .btn-export:hover {
+          background: #1e7e34;
+        }
+        
+        .modal-overlay {
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background: rgba(0,0,0,0.5);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 1000;
+          padding: 0 20px;
+        }
+        
+        .modal-content {
+          background: white;
+          padding: 0;
+          border-radius: 12px;
+          max-width: 800px;
+          width: 90%;
+          max-height: 95vh;
+          overflow: hidden;
+          box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        .modal-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 20px;
+        }
+        
+        .modal-close {
+          background: none;
+          border: none;
+          font-size: 24px;
+          cursor: pointer;
+          color: #666;
+        }
+        
+        .detail-row {
+          display: flex;
+          justify-content: space-between;
+          padding: 10px 0;
+          border-bottom: 1px solid #eee;
+        }
+        
+        .detail-label {
+          font-weight: 600;
+          color: #333;
+        }
+        
+        .detail-value {
+          color: #666;
+        }
+        
+        @keyframes fadeIn {
+          from { opacity: 0; transform: translateY(10px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes slideDown {
+          from { opacity: 0; max-height: 0; transform: translateY(-20px); }
+          to { opacity: 1; max-height: 500px; transform: translateY(0); }
+        }
+        
+        @keyframes slideUp {
+          from { opacity: 1; max-height: 500px; transform: translateY(0); }
+          to { opacity: 0; max-height: 0; transform: translateY(-20px); }
+        }
+        
+        .fade-in {
+          animation: fadeIn 0.3s ease-in-out;
+        }
+        
+        .filter-block-enter {
+          animation: slideDown 0.4s ease-out forwards;
+        }
+        
+        .filter-block-exit {
+          animation: slideUp 0.3s ease-in forwards;
+        }
+      `}</style>
+
+      <div className="">
+        {/* Barre de progression */}
+        {isRefreshing && (
+          <div className="progress-bar-container">
+            <div 
+              className="progress-bar"
+              style={{ width: `${refreshProgress}%` }}
+            ></div>
+          </div>
+        )}
+
+        {/* En-tête de page sans margin */}
+        <div className="page-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+            <i className="nav-icon fas fa-chart-line" style={{ fontSize: '20px', color: '#000', fontWeight: 'normal' }}></i>
+            <h1 style={{ margin: 0, color: '#333', fontSize: '20px', fontWeight: 'normal' }}>
+              Grille de Facturation
+            </h1>
+          </div>
+          
+          {/* Icônes d'action à droite */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            {/* Recherche */}
+            <div style={{ position: 'relative' }}>
+              <input
+                type="text"
+                placeholder="Rechercher..."
+                value={searchTerm}
+                onChange={(e) => handleSearch(e.target.value)}
+                onFocus={() => setSearchFocused(true)}
+                onBlur={() => setSearchFocused(false)}
+                style={{
+                  padding: '8px 12px 8px 35px',
+                  border: '1px solid #ddd',
+                  borderRadius: '4px',
+                  fontSize: '14px',
+                  width: searchFocused ? '280px' : '200px',
+                  outline: 'none',
+                  transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                  boxShadow: searchFocused ? '0 0 0 2px rgba(0, 123, 255, 0.25)' : 'none'
+                }}
+              />
+              <i 
+                className="fas fa-search" 
+                style={{
+                  position: 'absolute',
+                  left: '12px',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  color: searchFocused ? '#007bff' : '#666',
+                  fontSize: '14px',
+                  transition: 'color 0.3s ease'
+                }}
+              ></i>
+              {searchTerm && (
+                <button
+                  onClick={handleClearSearch}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.backgroundColor = '#f8f9fa'
+                    e.currentTarget.style.color = '#dc3545'
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = 'transparent'
+                    e.currentTarget.style.color = '#666'
+                  }}
+                  style={{
+                    position: 'absolute',
+                    right: '8px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    color: '#666',
+                    fontSize: '12px',
+                    padding: '2px',
+                    borderRadius: '2px',
+                    transition: 'all 0.2s ease'
+                  }}
+                >
+                  <i className="fas fa-times"></i>
+                </button>
+              )}
+            </div>
+            
+            {/* Refresh */}
+            <button
+              onClick={handleRefresh}
+              style={{
+                background: 'white',
+                border: '1px solid #ddd',
+                borderRadius: '4px',
+                padding: '8px 12px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                fontSize: '14px',
+                color: '#666',
+                transition: 'all 0.3s ease',
+                transform: 'scale(1)',
+                boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.transform = 'scale(1.05)'
+                e.currentTarget.style.boxShadow = '0 4px 8px rgba(0,0,0,0.2)'
+                e.currentTarget.style.background = 'linear-gradient(135deg, #007bff 0%, #0056b3 100%)'
+                e.currentTarget.style.color = 'white'
+                e.currentTarget.style.borderColor = '#007bff'
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = 'scale(1)'
+                e.currentTarget.style.boxShadow = '0 1px 2px rgba(0,0,0,0.05)'
+                e.currentTarget.style.background = 'white'
+                e.currentTarget.style.color = '#666'
+                e.currentTarget.style.borderColor = '#ddd'
+              }}
+            >
+              <i className="fas fa-sync-alt"></i>
+              <span>Actualiser</span>
+            </button>
+            
+            {/* Export Excel */}
+            <button
+              onClick={handleExportExcel}
+              style={{
+                background: 'white',
+                border: '1px solid #ddd',
+                borderRadius: '4px',
+                padding: '8px 12px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                fontSize: '14px',
+                color: '#666',
+                transition: 'all 0.3s ease',
+                transform: 'scale(1)',
+                boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.transform = 'scale(1.05)'
+                e.currentTarget.style.boxShadow = '0 4px 8px rgba(0,0,0,0.2)'
+                e.currentTarget.style.background = 'linear-gradient(135deg, #28a745 0%, #1e7e34 100%)'
+                e.currentTarget.style.color = 'white'
+                e.currentTarget.style.borderColor = '#28a745'
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = 'scale(1)'
+                e.currentTarget.style.boxShadow = '0 1px 2px rgba(0,0,0,0.05)'
+                e.currentTarget.style.background = 'white'
+                e.currentTarget.style.color = '#666'
+                e.currentTarget.style.borderColor = '#ddd'
+              }}
+            >
+              <i className="fas fa-file-excel"></i>
+              <span>Exporter</span>
+            </button>
+            
+            {/* Filtres */}
+            <button
+              onClick={handleFilterClick}
+              style={{
+                background: 'white',
+                border: '1px solid #ddd',
+                borderRadius: '4px',
+                padding: '8px 12px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                fontSize: '14px',
+                color: '#666',
+                transition: 'all 0.3s ease',
+                transform: 'scale(1)',
+                boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.transform = 'scale(1.05)'
+                e.currentTarget.style.boxShadow = '0 4px 8px rgba(0,0,0,0.2)'
+                e.currentTarget.style.background = 'linear-gradient(135deg, #dc3545 0%, #c82333 100%)'
+                e.currentTarget.style.color = 'white'
+                e.currentTarget.style.borderColor = '#dc3545'
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = 'scale(1)'
+                e.currentTarget.style.boxShadow = '0 1px 2px rgba(0,0,0,0.05)'
+                e.currentTarget.style.background = 'white'
+                e.currentTarget.style.color = '#666'
+                e.currentTarget.style.borderColor = '#ddd'
+              }}
+            >
+              <i className="fas fa-filter"></i>
+              <span>Filtres</span>
+            </button>
+            
+            {/* Nouvelle Grille */}
+            <button
+              onClick={() => {
+                navigate('/nouvelle-grille')
+              }}
+              style={{
+                background: 'linear-gradient(135deg, #28a745 0%, #20c997 100%)',
+                border: 'none',
+                borderRadius: '4px',
+                padding: '8px 12px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                fontSize: '14px',
+                fontWeight: '600',
+                color: 'white',
+                transition: 'all 0.3s ease',
+                transform: 'scale(1)',
+                boxShadow: '0 1px 2px rgba(40, 167, 69, 0.3)'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.transform = 'scale(1.05)'
+                e.currentTarget.style.boxShadow = '0 4px 8px rgba(40, 167, 69, 0.4)'
+                e.currentTarget.style.background = 'linear-gradient(135deg, #218838 0%, #1ea085 100%)'
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = 'scale(1)'
+                e.currentTarget.style.boxShadow = '0 1px 2px rgba(40, 167, 69, 0.3)'
+                e.currentTarget.style.background = 'linear-gradient(135deg, #28a745 0%, #20c997 100%)'
+              }}
+            >
+              <i className="fas fa-plus"></i>
+              <span>Nouvelle Grille</span>
+            </button>
+            
+                      </div>
+        </div>
+
+        {/* Bloc de filtres au-dessus des onglets */}
+        {showFilterBlock && (
+          <div style={{ padding: '0 20px', paddingBottom: '20px' }}>
+            <div 
+              className={showFilterBlock ? 'filter-block-enter' : 'filter-block-exit'}
+              style={{
+                background: 'white',
+                borderRadius: '8px',
+                padding: '20px',
+                boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                marginBottom: '20px'
+              }}
+            >
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '15px',
+                marginBottom: '15px'
+              }}>
+                <i className="fas fa-filter" style={{ color: '#dc3545', fontSize: '16px' }}></i>
+                <h3 style={{ margin: 0, fontSize: '16px', color: '#333', fontWeight: '600' }}>
+                  Filtres rapides
+                </h3>
+                <div style={{ marginLeft: 'auto', display: 'flex', gap: '10px' }}>
+                  <button
+                    onClick={() => {
+                      setFilters({
+                        year: new Date().getFullYear().toString(),
+                        month: '',
+                        service: '',
+                        validationLevel: 'all'
+                      })
+                      setSearchTerm('')
+                      toast.info('Tous les filtres ont été supprimés', 'Filtres supprimés')
+                    }}
+                    style={{
+                      padding: '8px 16px',
+                      border: '1px solid #6c757d',
+                      borderRadius: '4px',
+                      background: 'white',
+                      color: '#6c757d',
+                      fontSize: '14px',
+                      cursor: 'pointer',
+                      transition: 'all 0.3s ease'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = '#f8f9fa'
+                      e.currentTarget.style.borderColor = '#5a6268'
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = 'white'
+                      e.currentTarget.style.borderColor = '#6c757d'
+                    }}
+                  >
+                    <i className="fas fa-times" style={{ marginRight: '5px' }}></i>
+                    Effacer
+                  </button>
+                  <button
+                    onClick={() => {
+                      toast.success('Filtres appliqués avec succès', 'Filtres')
+                    }}
+                    style={{
+                      padding: '8px 16px',
+                      border: '1px solid #007bff',
+                      borderRadius: '4px',
+                      background: '#007bff',
+                      color: 'white',
+                      fontSize: '14px',
+                      cursor: 'pointer',
+                      transition: 'all 0.3s ease'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = '#0056b3'
+                      e.currentTarget.style.borderColor = '#0056b3'
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = '#007bff'
+                      e.currentTarget.style.borderColor = '#007bff'
+                    }}
+                  >
+                    <i className="fas fa-check" style={{ marginRight: '5px' }}></i>
+                    Appliquer
+                  </button>
+                </div>
+              </div>
+              
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                gap: '15px'
+              }}>
+                {/* Filtre par année */}
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', color: '#666', marginBottom: '5px', fontWeight: '500' }}>
+                    <i className="fas fa-calendar-alt" style={{ marginRight: '5px', color: '#007bff' }}></i>
+                    Année
+                  </label>
+                  <select
+                    value={filters.year}
+                    onChange={(e) => handleFilterChange('year', e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px',
+                      border: '1px solid #ddd',
+                      borderRadius: '4px',
+                      fontSize: '14px',
+                      outline: 'none',
+                      transition: 'all 0.3s ease'
+                    }}
+                    onFocus={(e) => {
+                      e.currentTarget.style.borderColor = '#007bff'
+                      e.currentTarget.style.boxShadow = '0 0 0 2px rgba(0,123,255,0.25)'
+                    }}
+                    onBlur={(e) => {
+                      e.currentTarget.style.borderColor = '#ddd'
+                      e.currentTarget.style.boxShadow = 'none'
+                    }}
+                  >
+                    <option value="">Toutes les années</option>
+                    {getAvailableYears().map(year => (
+                      <option key={year} value={year}>{year}</option>
+                    ))}
+                  </select>
+                </div>
+                
+                {/* Filtre par mois */}
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', color: '#666', marginBottom: '5px', fontWeight: '500' }}>
+                    <i className="fas fa-calendar" style={{ marginRight: '5px', color: '#28a745' }}></i>
+                    Mois
+                  </label>
+                  <select
+                    value={filters.month}
+                    onChange={(e) => handleFilterChange('month', e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px',
+                      border: '1px solid #ddd',
+                      borderRadius: '4px',
+                      fontSize: '14px',
+                      outline: 'none',
+                      transition: 'all 0.3s ease'
+                    }}
+                    onFocus={(e) => {
+                      e.currentTarget.style.borderColor = '#28a745'
+                      e.currentTarget.style.boxShadow = '0 0 0 2px rgba(40,167,69,0.25)'
+                    }}
+                    onBlur={(e) => {
+                      e.currentTarget.style.borderColor = '#ddd'
+                      e.currentTarget.style.boxShadow = 'none'
+                    }}
+                  >
+                    <option value="">Tous les mois</option>
+                    {getAvailableMonths().map(month => (
+                      <option key={month.value} value={month.value}>{month.label}</option>
+                    ))}
+                  </select>
+                </div>
+                
+                {/* Filtre par service */}
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', color: '#666', marginBottom: '5px', fontWeight: '500' }}>
+                    <i className="fas fa-cogs" style={{ marginRight: '5px', color: '#ffc107' }}></i>
+                    Service
+                  </label>
+                  <select
+                    value={filters.service}
+                    onChange={(e) => handleFilterChange('service', e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px',
+                      border: '1px solid #ddd',
+                      borderRadius: '4px',
+                      fontSize: '14px',
+                      outline: 'none',
+                      transition: 'all 0.3s ease'
+                    }}
+                    onFocus={(e) => {
+                      e.currentTarget.style.borderColor = '#ffc107'
+                      e.currentTarget.style.boxShadow = '0 0 0 2px rgba(255,193,7,0.25)'
+                    }}
+                    onBlur={(e) => {
+                      e.currentTarget.style.borderColor = '#ddd'
+                      e.currentTarget.style.boxShadow = 'none'
+                    }}
+                  >
+                    <option value="">Tous les services</option>
+                    <option value="Transport Maritime">Transport Maritime</option>
+                    <option value="Transport Aérien">Transport Aérien</option>
+                    <option value="Douane">Douane</option>
+                    <option value="Entreposage">Entreposage</option>
+                    <option value="Transport Terrestre">Transport Terrestre</option>
+                  </select>
+                </div>
+                
+                {/* Filtre par niveau de validation */}
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', color: '#666', marginBottom: '5px', fontWeight: '500' }}>
+                    <i className="fas fa-check-circle" style={{ marginRight: '5px', color: '#dc3545' }}></i>
+                    Niveau de validation
+                  </label>
+                  <select
+                    value={filters.validationLevel}
+                    onChange={(e) => handleFilterChange('validationLevel', e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px',
+                      border: '1px solid #ddd',
+                      borderRadius: '4px',
+                      fontSize: '14px',
+                      outline: 'none',
+                      transition: 'all 0.3s ease'
+                    }}
+                    onFocus={(e) => {
+                      e.currentTarget.style.borderColor = '#dc3545'
+                      e.currentTarget.style.boxShadow = '0 0 0 2px rgba(220,53,69,0.25)'
+                    }}
+                    onBlur={(e) => {
+                      e.currentTarget.style.borderColor = '#ddd'
+                      e.currentTarget.style.boxShadow = 'none'
+                    }}
+                  >
+                    <option value="all">Tous les niveaux</option>
+                    <option value="en_attente">En attente</option>
+                    <option value="niveau_1">Niveau 1</option>
+                    <option value="niveau_2">Niveau 2</option>
+                    <option value="niveau_3">Niveau 3</option>
+                    <option value="valide">Validé</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        
+        {/* Onglets de région avec le nouveau composant Tabs */}
+        <div style={{ padding: '0 20px', paddingBottom: '20px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '20px' }}>
+            <div style={{ flex: 1 }}>
+              <Tabs 
+                tabs={['Dashboard', 'Région Ouest', 'Région Est', 'Région Sud']}
+                activeTab={activeRegion === 'dashboard' ? 'Dashboard' : activeRegion === 'ouest' ? 'Région Ouest' : activeRegion === 'est' ? 'Région Est' : 'Région Sud'}
+                onTabChange={(tab) => {
+                  if (tab === 'Dashboard') setActiveRegion('dashboard')
+                  else if (tab === 'Région Ouest') setActiveRegion('ouest')
+                  else if (tab === 'Région Est') setActiveRegion('est')
+                  else if (tab === 'Région Sud') setActiveRegion('sud')
+                }}
+              />
+            </div>
+            
+            {/* Sélecteur d'année - caché si le bloc de filtres est visible */}
+            {!showFilterBlock && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <label style={{ 
+                  fontSize: '14px', 
+                  color: '#666', 
+                  fontWeight: '500',
+                  whiteSpace: 'nowrap'
+                }}>
+                  <i className="fas fa-calendar-alt" style={{ marginRight: '5px', color: '#007bff' }}></i>
+                  Année:
+                </label>
+                <select
+                  value={filters.year || new Date().getFullYear().toString()}
+                  onChange={(e) => handleFilterChange('year', e.target.value)}
+                  style={{
+                    padding: '8px 12px',
+                    border: '1px solid #ddd',
+                    borderRadius: '4px',
+                    fontSize: '14px',
+                    outline: 'none',
+                    transition: 'all 0.3s ease',
+                    minWidth: '100px',
+                    cursor: 'pointer'
+                  }}
+                  onFocus={(e) => {
+                    e.currentTarget.style.borderColor = '#007bff'
+                    e.currentTarget.style.boxShadow = '0 0 0 2px rgba(0,123,255,0.25)'
+                  }}
+                  onBlur={(e) => {
+                    e.currentTarget.style.borderColor = '#ddd'
+                    e.currentTarget.style.boxShadow = 'none'
+                  }}
+                >
+                  <option value="">Toutes les années</option>
+                  <option value="2026">2026</option>
+                  <option value="2025">2025</option>
+                  <option value="2024">2024</option>
+                  <option value="2023">2023</option>
+                  <option value="2022">2022</option>
+                  <option value="2021">2021</option>
+                  <option value="2020">2020</option>
+                </select>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Statistiques - pour toutes les vues */}
+        <div className="stats-grid">
+          <div className="stat-card" style={{ borderLeftColor: '#007bff' }}>
+            <div className="stat-value">
+              {activeRegion === 'dashboard' ? dashboardFilteredFactures.length : filteredFactures.length}
+            </div>
+            <div className="stat-label">
+              {activeRegion === 'dashboard' ? 'Total Grille' : `Total ${activeRegion === 'ouest' ? 'Ouest' : activeRegion === 'est' ? 'Est' : 'Sud'}`}
+            </div>
+            {activeRegion === 'dashboard' && (
+              <div style={{ marginTop: '15px', paddingTop: '15px', borderTop: '1px solid #e9ecef' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                  <span style={{ fontSize: '12px', color: '#666' }}>Région Ouest:</span>
+                  <span style={{ fontSize: '12px', fontWeight: '600' }}>{dashboardRegionStats.ouest.count}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                  <span style={{ fontSize: '12px', color: '#666' }}>Région Est:</span>
+                  <span style={{ fontSize: '12px', fontWeight: '600' }}>{dashboardRegionStats.est.count}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ fontSize: '12px', color: '#666' }}>Région Sud:</span>
+                  <span style={{ fontSize: '12px', fontWeight: '600' }}>{dashboardRegionStats.sud.count}</span>
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="stat-card" style={{ borderLeftColor: '#28a745' }}>
+            <div className="stat-value">{formatCurrency(stats.total)}</div>
+            <div className="stat-label">Vente</div>
+            {activeRegion === 'dashboard' && (
+              <div style={{ marginTop: '15px', paddingTop: '15px', borderTop: '1px solid #e9ecef' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                  <span style={{ fontSize: '12px', color: '#666' }}>Région Ouest:</span>
+                  <span style={{ fontSize: '12px', fontWeight: '600' }}>{formatCurrency(dashboardRegionStats.ouest.total)}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                  <span style={{ fontSize: '12px', color: '#666' }}>Région Est:</span>
+                  <span style={{ fontSize: '12px', fontWeight: '600' }}>{formatCurrency(dashboardRegionStats.est.total)}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ fontSize: '12px', color: '#666' }}>Région Sud:</span>
+                  <span style={{ fontSize: '12px', fontWeight: '600' }}>{formatCurrency(dashboardRegionStats.sud.total)}</span>
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="stat-card" style={{ borderLeftColor: '#ffc107' }}>
+            <div className="stat-value">{formatCurrency(stats.achat_total)}</div>
+            <div className="stat-label">Achat</div>
+            {activeRegion === 'dashboard' && (
+              <div style={{ marginTop: '15px', paddingTop: '15px', borderTop: '1px solid #e9ecef' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                  <span style={{ fontSize: '12px', color: '#666' }}>Région Ouest:</span>
+                  <span style={{ fontSize: '12px', fontWeight: '600' }}>{formatCurrency(dashboardRegionStats.ouest.achat)}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                  <span style={{ fontSize: '12px', color: '#666' }}>Région Est:</span>
+                  <span style={{ fontSize: '12px', fontWeight: '600' }}>{formatCurrency(dashboardRegionStats.est.achat)}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ fontSize: '12px', color: '#666' }}>Région Sud:</span>
+                  <span style={{ fontSize: '12px', fontWeight: '600' }}>{formatCurrency(dashboardRegionStats.sud.achat)}</span>
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="stat-card" style={{ borderLeftColor: '#dc3545' }}>
+            <div className="stat-value">{formatCurrency(stats.marge_total)}</div>
+            <div className="stat-label">Marge</div>
+            {activeRegion === 'dashboard' && (
+              <div style={{ marginTop: '15px', paddingTop: '15px', borderTop: '1px solid #e9ecef' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                  <span style={{ fontSize: '12px', color: '#666' }}>Région Ouest:</span>
+                  <span style={{ fontSize: '12px', fontWeight: '600' }}>{formatCurrency(dashboardRegionStats.ouest.marge)}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                  <span style={{ fontSize: '12px', color: '#666' }}>Région Est:</span>
+                  <span style={{ fontSize: '12px', fontWeight: '600' }}>{formatCurrency(dashboardRegionStats.est.marge)}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ fontSize: '12px', color: '#666' }}>Région Sud:</span>
+                  <span style={{ fontSize: '12px', fontWeight: '600' }}>{formatCurrency(dashboardRegionStats.sud.marge)}</span>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Tableau des factures - seulement pour les régions */}
+        {activeRegion !== 'dashboard' && (
+          <div className="table-container">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Référence</th>
+                  <th>Client</th>
+                  <th>Service</th>
+                  <th>Date Emission</th>
+                  <th>Vente</th>
+                  <th>Achat</th>
+                  <th>Marge</th>
+                  <th>Marge %</th>
+                  <th>Niveau Validation</th>
+                  <th>Temps Validation</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredFactures.length > 0 ? (
+                  filteredFactures.map((facture) => (
+                    <tr 
+                      key={facture.id}
+                      className={selectedRow === facture.id ? 'selected' : ''}
+                      onContextMenu={(e) => handleContextMenu(e, facture)}
+                      style={{ cursor: 'context-menu' }}
+                    >
+                      <td>{facture.code}</td>
+                      <td>{facture.client}</td>
+                      <td>{facture.service_vendu}</td>
+                      <td>{formatDate(facture.created_at)}</td>
+                      <td>
+                        <span 
+                          className="status-badge"
+                          style={{ backgroundColor: getValidationColor(facture.validation_commercial) }}
+                        >
+                          {getValidationText(facture.validation_commercial)}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={10} style={{ 
+                      textAlign: 'center', 
+                      padding: '40px',
+                      color: '#6c757d',
+                      fontSize: '16px'
+                    }}>
+                      <i className="fas fa-inbox" style={{ marginRight: '10px', fontSize: '20px' }}></i>
+                      Aucune donnée trouvée pour cette région avec les filtres actuels
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Modal de détails */}
+        {showDetails && selectedFacture && (
+          <div className="modal-overlay" onClick={() => setShowDetails(false)}>
+            <div className="modal-content fade-in" onClick={(e) => e.stopPropagation()}>
+              {/* Bloc de titre fixe sans margin */}
+              <div style={{
+                position: 'sticky',
+                top: 0,
+                background: 'linear-gradient(135deg, #8B0000 0%, #660000 100%)',
+                color: 'white',
+                padding: '15px 25px',
+                margin: 0,
+                borderRadius: '12px 12px 0 0',
+                boxShadow: '0 2px 10px rgba(139,0,0,0.4)',
+                zIndex: 10
+              }}>
+                <div style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center'
+                }}>
+                  <div>
+                    <h1 style={{ 
+                      margin: 0, 
+                      fontSize: '18px', 
+                      fontWeight: '600',
+                      letterSpacing: '0.5px'
+                    }}>
+                      {selectedFacture.reference} - {selectedFacture.id === '1' || selectedFacture.id === '2' ? 'Région Ouest' : 
+                       selectedFacture.id === '3' || selectedFacture.id === '4' ? 'Région Est' : 
+                       selectedFacture.id === '5' ? 'Région Sud' : 'Non définie'}
+                    </h1>
+                    <p style={{ 
+                      margin: '3px 0 0 0', 
+                      fontSize: '12px', 
+                      opacity: 0.9,
+                      fontWeight: '400'
+                    }}>
+                      Fiche de facturation
+                    </p>
+                  </div>
+                  <button 
+                    onClick={() => setShowDetails(false)}
+                    style={{
+                      background: 'rgba(255,255,255,0.2)',
+                      border: '1px solid rgba(255,255,255,0.3)',
+                      borderRadius: '50%',
+                      width: '32px',
+                      height: '32px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      color: 'white',
+                      fontSize: '16px',
+                      transition: 'all 0.3s ease'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.3)'
+                      e.currentTarget.style.transform = 'scale(1.1)'
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.2)'
+                      e.currentTarget.style.transform = 'scale(1)'
+                    }}
+                  >
+                    ×
+                  </button>
+                </div>
+              </div>
+              
+              {/* Contenu regroupé par sections */}
+              <div style={{ padding: '20px', maxHeight: 'calc(95vh - 70px)', overflowY: 'auto', overflowX: 'hidden' }}>
+                {/* Section Informations générales */}
+                <div style={{ marginBottom: '25px' }}>
+                  <h3 style={{
+                    margin: '0 0 15px 0',
+                    fontSize: '14px',
+                    fontWeight: '600',
+                    color: '#333',
+                    borderBottom: '2px solid #007bff',
+                    paddingBottom: '6px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px'
+                  }}>
+                    <i className="fas fa-info-circle" style={{ color: '#007bff' }}></i>
+                    Informations générales
+                  </h3>
+                  <div style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                    gap: '15px'
+                  }}>
+                    <div style={{
+                      background: '#f8f9fa',
+                      padding: '12px',
+                      borderRadius: '6px',
+                      border: '1px solid #e9ecef'
+                    }}>
+                      <div style={{ fontSize: '11px', color: '#666', marginBottom: '4px', fontWeight: '500' }}>
+                        Client
+                      </div>
+                      <div style={{ fontSize: '14px', fontWeight: '600', color: '#333' }}>
+                        {selectedFacture.client}
+                      </div>
+                    </div>
+                    <div style={{
+                      background: '#f8f9fa',
+                      padding: '12px',
+                      borderRadius: '6px',
+                      border: '1px solid #e9ecef'
+                    }}>
+                      <div style={{ fontSize: '11px', color: '#666', marginBottom: '4px', fontWeight: '500' }}>
+                        Service
+                      </div>
+                      <div style={{ fontSize: '14px', fontWeight: '600', color: '#333' }}>
+                        {selectedFacture.service}
+                      </div>
+                    </div>
+                    <div style={{
+                      background: '#f8f9fa',
+                      padding: '12px',
+                      borderRadius: '6px',
+                      border: '1px solid #e9ecef'
+                    }}>
+                      <div style={{ fontSize: '11px', color: '#666', marginBottom: '4px', fontWeight: '500' }}>
+                        Date d'émission
+                      </div>
+                      <div style={{ fontSize: '14px', fontWeight: '600', color: '#333' }}>
+                        {formatDate(selectedFacture.date_emission)}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Section Informations financières */}
+                <div style={{ marginBottom: '25px' }}>
+                  <h3 style={{
+                    margin: '0 0 15px 0',
+                    fontSize: '14px',
+                    fontWeight: '600',
+                    color: '#333',
+                    borderBottom: '2px solid #28a745',
+                    paddingBottom: '6px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px'
+                  }}>
+                    <i className="fas fa-dollar-sign" style={{ color: '#28a745' }}></i>
+                    Informations financières
+                  </h3>
+                  <div style={{
+                    background: '#f8f9fa',
+                    borderRadius: '8px',
+                    border: '1px solid #e9ecef',
+                    overflow: 'hidden'
+                  }}>
+                    {/* Tableau financier */}
+                    <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                      <thead>
+                        <tr style={{ background: '#8b0000', color: 'white' }}>
+                          <th style={{ padding: '12px', textAlign: 'left', fontWeight: '600', fontSize: '14px' }}>Service vendu</th>
+                          <th style={{ padding: '12px', textAlign: 'left', fontWeight: '600', fontSize: '14px' }}>Client</th>
+                          <th style={{ padding: '12px', textAlign: 'left', fontWeight: '600', fontSize: '14px' }}>Date de création</th>
+                          <th style={{ padding: '12px', textAlign: 'right', fontWeight: '600', fontSize: '14px' }}>Marge</th>
+                          <th style={{ padding: '12px', textAlign: 'right', fontWeight: '600', fontSize: '14px' }}>Marge %</th>
+                          <th style={{ padding: '12px', textAlign: 'left', fontWeight: '600', fontSize: '14px' }}>Région</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr style={{ borderBottom: '1px solid #e9ecef' }}>
+                          <td style={{ padding: '8px' }}>{selectedFacture.service_vendu}</td>
+                          <td style={{ padding: '8px' }}>{selectedFacture.client}</td>
+                          <td style={{ padding: '8px' }}>{formatDate(selectedFacture.created_at)}</td>
+                          <td style={{ padding: '8px', textAlign: 'right' }}>{formatCurrency(selectedFacture.marge)}</td>
+                          <td style={{ padding: '8px', textAlign: 'right' }}>{selectedFacture.marge_pourcentage.toFixed(1)}%</td>
+                          <td style={{ padding: '8px' }}>{selectedFacture.id === '1' || selectedFacture.id === '2' ? 'Région Ouest' : 
+                           selectedFacture.id === '3' || selectedFacture.id === '4' ? 'Région Est' : 
+                           selectedFacture.id === '5' ? 'Région Sud' : 'Non définie'}</td>
+                            fontSize: '13px',
+                            fontWeight: '500',
+                            color: '#666',
+                            background: '#f8f9fa'
+                          }}>
+                            Marge %
+                          </td>
+                          <td style={{
+                            padding: '12px 15px',
+                            fontSize: '14px',
+                            fontWeight: '600',
+                            color: '#333',
+                            background: '#f8f9fa',
+                            textAlign: 'right'
+                          }}>
+                            {selectedFacture.marge_pourcentage.toFixed(1)}%
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style={{
+                            padding: '12px 15px',
+                            fontSize: '13px',
+                            fontWeight: '500',
+                            color: '#666',
+                            background: '#fff'
+                          }}>
+                            Région
+                          </td>
+                          <td style={{
+                            padding: '12px 15px',
+                            fontSize: '14px',
+                            fontWeight: '600',
+                            color: '#333',
+                            background: '#fff',
+                            textAlign: 'right'
+                          }}>
+                            {selectedFacture.id === '1' || selectedFacture.id === '2' ? 'Région Ouest' : 
+                             selectedFacture.id === '3' || selectedFacture.id === '4' ? 'Région Est' : 
+                             selectedFacture.id === '5' ? 'Région Sud' : 'Non définie'}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Section Validation */}
+                <div>
+                  <h3 style={{
+                    margin: '0 0 15px 0',
+                    fontSize: '14px',
+                    fontWeight: '600',
+                    color: '#333',
+                    borderBottom: '2px solid #ffc107',
+                    paddingBottom: '6px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px'
+                  }}>
+                    <i className="fas fa-check-circle" style={{ color: '#ffc107' }}></i>
+                    Statut de validation
+                  </h3>
+                  <div style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                    gap: '15px'
+                  }}>
+                    <div style={{
+                      background: '#f8f9fa',
+                      padding: '12px',
+                      borderRadius: '6px',
+                      border: '1px solid #e9ecef',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '12px'
+                    }}>
+                      <div style={{
+                        width: '10px',
+                        height: '10px',
+                        borderRadius: '50%',
+                        backgroundColor: getValidationColor(selectedFacture.validation_commercial)
+                      }}></div>
+                      <div>
+                        <div style={{ fontSize: '11px', color: '#666', marginBottom: '4px', fontWeight: '500' }}>
+                          Niveau de validation
+                        </div>
+                        <div style={{ fontSize: '14px', fontWeight: '600', color: '#333' }}>
+                          {getValidationText(selectedFacture.validation_commercial)}
+                        </div>
+                      </div>
+                    </div>
+                    <div style={{
+                      background: '#f8f9fa',
+                      padding: '12px',
+                      borderRadius: '6px',
+                      border: '1px solid #e9ecef'
+                    }}>
+                      <div style={{ fontSize: '11px', color: '#666', marginBottom: '4px', fontWeight: '500' }}>
+                        Temps de validation
+                      </div>
+                      <div style={{ fontSize: '14px', fontWeight: '600', color: '#333' }}>
+                        {selectedFacture.temps_validation}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Modal des filtres */}
+        {showFilterModal && (
+          <div style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            zIndex: 1000,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center'
+          }}>
+            <div style={{
+              backgroundColor: 'white',
+              borderRadius: '12px',
+              boxShadow: '0 10px 40px rgba(0,0,0,0.2)',
+              maxWidth: '800px',
+              width: '90%',
+              maxHeight: '80vh',
+              overflow: 'auto',
+              overflowX: 'hidden',
+              padding: '0'
+            }}>
+              {/* Header du modal */}
+              <div style={{
+                backgroundColor: '#f8f9fa',
+                padding: '20px',
+                borderBottom: '1px solid #dee2e6',
+                borderRadius: '12px 12px 0 0',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center'
+              }}>
+                <h4 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: '#333' }}>
+                  <i className="fas fa-filter" style={{ marginRight: '8px', color: '#dc3545' }}></i>
+                  Filtres avancés
+                </h4>
+                <button
+                  onClick={() => setShowFilterModal(false)}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    fontSize: '20px',
+                    cursor: 'pointer',
+                    color: '#6c757d',
+                    padding: '5px'
+                  }}
+                  onMouseEnter={(e) => e.currentTarget.style.color = '#dc3545'}
+                  onMouseLeave={(e) => e.currentTarget.style.color = '#6c757d'}
+                >
+                  <i className="fas fa-times"></i>
+                </button>
+              </div>
+              
+              {/* Corps du modal */}
+              <div style={{ padding: '30px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '25px' }}>
+                  {/* Filtre par année */}
+                  <div>
+                    <label style={{ display: 'block', fontSize: '14px', color: '#555', marginBottom: '10px', fontWeight: '600' }}>
+                      <i className="fas fa-calendar-alt" style={{ marginRight: '8px', color: '#007bff' }}></i>
+                      Année
+                    </label>
+                    <select
+                      value={filters.year}
+                      onChange={(e) => handleFilterChange('year', e.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '12px 16px',
+                        border: '2px solid #e9ecef',
+                        borderRadius: '8px',
+                        fontSize: '14px',
+                        backgroundColor: '#f8f9fa',
+                        outline: 'none',
+                        transition: 'all 0.3s ease'
+                      }}
+                      onFocus={(e) => {
+                        e.currentTarget.style.borderColor = '#007bff'
+                        e.currentTarget.style.backgroundColor = 'white'
+                      }}
+                      onBlur={(e) => {
+                        e.currentTarget.style.borderColor = '#e9ecef'
+                        e.currentTarget.style.backgroundColor = '#f8f9fa'
+                      }}
+                    >
+                      <option value="">Toutes les années</option>
+                      {getAvailableYears().map(year => (
+                        <option key={year} value={year}>{year}</option>
+                      ))}
+                    </select>
+                  </div>
+                  
+                  {/* Filtre par mois */}
+                  <div>
+                    <label style={{ display: 'block', fontSize: '14px', color: '#555', marginBottom: '10px', fontWeight: '600' }}>
+                      <i className="fas fa-calendar" style={{ marginRight: '8px', color: '#28a745' }}></i>
+                      Mois
+                    </label>
+                    <select
+                      value={filters.month}
+                      onChange={(e) => handleFilterChange('month', e.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '12px 16px',
+                        border: '2px solid #e9ecef',
+                        borderRadius: '8px',
+                        fontSize: '14px',
+                        backgroundColor: '#f8f9fa',
+                        outline: 'none',
+                        transition: 'all 0.3s ease'
+                      }}
+                      onFocus={(e) => {
+                        e.currentTarget.style.borderColor = '#28a745'
+                        e.currentTarget.style.backgroundColor = 'white'
+                      }}
+                      onBlur={(e) => {
+                        e.currentTarget.style.borderColor = '#e9ecef'
+                        e.currentTarget.style.backgroundColor = '#f8f9fa'
+                      }}
+                    >
+                      <option value="">Tous les mois</option>
+                      {getAvailableMonths().map(month => (
+                        <option key={month.value} value={month.value}>{month.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                  
+                  {/* Filtre par service */}
+                  <div>
+                    <label style={{ display: 'block', fontSize: '14px', color: '#555', marginBottom: '10px', fontWeight: '600' }}>
+                      <i className="fas fa-cogs" style={{ marginRight: '8px', color: '#ffc107' }}></i>
+                      Service
+                    </label>
+                    <select
+                      value={filters.service}
+                      onChange={(e) => handleFilterChange('service', e.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '12px 16px',
+                        border: '2px solid #e9ecef',
+                        borderRadius: '8px',
+                        fontSize: '14px',
+                        backgroundColor: '#f8f9fa',
+                        outline: 'none',
+                        transition: 'all 0.3s ease'
+                      }}
+                      onFocus={(e) => {
+                        e.currentTarget.style.borderColor = '#ffc107'
+                        e.currentTarget.style.backgroundColor = 'white'
+                      }}
+                      onBlur={(e) => {
+                        e.currentTarget.style.borderColor = '#e9ecef'
+                        e.currentTarget.style.backgroundColor = '#f8f9fa'
+                      }}
+                    >
+                      <option value="">Tous les services</option>
+                      <option value="Transport Maritime">Transport Maritime</option>
+                      <option value="Transport Aérien">Transport Aérien</option>
+                      <option value="Douane">Douane</option>
+                      <option value="Entreposage">Entreposage</option>
+                      <option value="Transport Terrestre">Transport Terrestre</option>
+                    </select>
+                  </div>
+                  
+                  {/* Filtre par niveau de validation */}
+                  <div>
+                    <label style={{ display: 'block', fontSize: '14px', color: '#555', marginBottom: '10px', fontWeight: '600' }}>
+                      <i className="fas fa-check-circle" style={{ marginRight: '8px', color: '#dc3545' }}></i>
+                      Niveau de validation
+                    </label>
+                    <select
+                      value={filters.validationLevel}
+                      onChange={(e) => handleFilterChange('validationLevel', e.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '12px 16px',
+                        border: '2px solid #e9ecef',
+                        borderRadius: '8px',
+                        fontSize: '14px',
+                        backgroundColor: '#f8f9fa',
+                        outline: 'none',
+                        transition: 'all 0.3s ease'
+                      }}
+                      onFocus={(e) => {
+                        e.currentTarget.style.borderColor = '#dc3545'
+                        e.currentTarget.style.backgroundColor = 'white'
+                      }}
+                      onBlur={(e) => {
+                        e.currentTarget.style.borderColor = '#e9ecef'
+                        e.currentTarget.style.backgroundColor = '#f8f9fa'
+                      }}
+                    >
+                      <option value="all">Tous les niveaux</option>
+                      <option value="en_attente">En attente</option>
+                      <option value="niveau_1">Niveau 1</option>
+                      <option value="niveau_2">Niveau 2</option>
+                      <option value="niveau_3">Niveau 3</option>
+                      <option value="valide">Validé</option>
+                    </select>
+                  </div>
+                </div>
+                
+                {/* Boutons d'action */}
+                <div style={{ display: 'flex', gap: '15px', marginTop: '30px', paddingTop: '20px', borderTop: '1px solid #dee2e6' }}>
+                  <button
+                    onClick={() => {
+                      setFilters({
+                        year: '',
+                        month: '',
+                        service: '',
+                        validationLevel: 'all'
+                      })
+                      toast.info('Filtres réinitialisés', 'Filtres')
+                    }}
+                    style={{
+                      flex: 1,
+                      padding: '12px 24px',
+                      border: '2px solid #6c757d',
+                      borderRadius: '8px',
+                      background: 'white',
+                      fontSize: '14px',
+                      cursor: 'pointer',
+                      fontWeight: '600',
+                      transition: 'all 0.3s ease'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = '#f8f9fa'
+                      e.currentTarget.style.borderColor = '#5a6268'
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = 'white'
+                      e.currentTarget.style.borderColor = '#6c757d'
+                    }}
+                  >
+                    <i className="fas fa-undo" style={{ marginRight: '8px' }}></i>
+                    Réinitialiser
+                  </button>
+                  <button
+                    onClick={() => setShowFilterModal(false)}
+                    style={{
+                      flex: 1,
+                      padding: '12px 24px',
+                      border: '2px solid #007bff',
+                      borderRadius: '8px',
+                      background: '#007bff',
+                      color: 'white',
+                      fontSize: '14px',
+                      cursor: 'pointer',
+                      fontWeight: '600',
+                      transition: 'all 0.3s ease'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = '#0056b3'
+                      e.currentTarget.style.borderColor = '#0056b3'
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = '#007bff'
+                      e.currentTarget.style.borderColor = '#007bff'
+                    }}
+                  >
+                    <i className="fas fa-check" style={{ marginRight: '8px' }}></i>
+                    Appliquer
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Menu contextuel */}
+        {contextMenu.item && (
+          <div 
+            className="context-menu"
+            style={{ 
+              position: 'fixed', 
+              left: contextMenu.x, 
+              top: contextMenu.y,
+              backgroundColor: '#495057',
+              border: '1px solid #343a40',
+              borderRadius: '4px',
+              boxShadow: '0 2px 10px rgba(0,0,0,0.3)',
+              zIndex: 1000,
+              minWidth: '180px'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ 
+              padding: '10px 15px', 
+              fontWeight: '600', 
+              borderBottom: '1px solid #6c757d',
+              color: 'white',
+              cursor: 'default'
+            }}>
+              {contextMenu.item.reference}
+            </div>
+            <div 
+              style={{ 
+                padding: '10px 15px', 
+                cursor: 'pointer',
+                color: 'white',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px'
+              }}
+              onClick={() => handleContextMenuAction('visualiser', contextMenu.item!)}
+              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#343a40'}
+              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#495057'}
+            >
+              <i className="fas fa-eye"></i>
+              Visualiser
+            </div>
+            <div 
+              style={{ 
+                padding: '10px 15px', 
+                cursor: 'pointer',
+                color: 'white',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px'
+              }}
+              onClick={() => handleContextMenuAction('modifier', contextMenu.item!)}
+              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#343a40'}
+              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#495057'}
+            >
+              <i className="fas fa-edit"></i>
+              Modifier
+            </div>
+            <div 
+              style={{ 
+                padding: '10px 15px', 
+                cursor: 'pointer',
+                color: 'white',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px'
+              }}
+              onClick={() => handleContextMenuAction('supprimer', contextMenu.item!)}
+              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#343a40'}
+              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#495057'}
+            >
+              <i className="fas fa-trash"></i>
+              Supprimer
+            </div>
+            <div 
+              style={{ 
+                padding: '10px 15px', 
+                cursor: 'pointer',
+                color: 'white',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px'
+              }}
+              onClick={() => handleContextMenuAction('imprimer', contextMenu.item!)}
+              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#343a40'}
+              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#495057'}
+            >
+              <i className="fas fa-print"></i>
+              Imprimer
+            </div>
+            {contextMenu.item?.validation_commercial === 'validé' && contextMenu.item?.validation_operation === 'validé' && contextMenu.item?.validation_finances === 'validé' && (
+              <div 
+                style={{ 
+                  padding: '10px 15px', 
+                  cursor: 'pointer',
+                  color: 'white',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                  borderTop: '1px solid #6c757d'
+                }}
+                onClick={() => handleContextMenuAction('ouvrirDossier', contextMenu.item!)}
+                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#343a40'}
+                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#495057'}
+              >
+                <i className="fas fa-folder-open"></i>
+                Ouvrir le dossier
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      <ToastContainer toasts={toast.toasts} onRemove={toast.removeToast} />
+    </>
+  )
+}

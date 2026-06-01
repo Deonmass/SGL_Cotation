@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { usePermission } from './hooks/usePermission';
 import Sidebar from './components/Sidebar';
@@ -14,6 +14,8 @@ import ConfigurationsPage from './pages/ConfigurationsPage';
 import CotationsManagementPage from './pages/CotationsManagementPage';
 import AppelsOffresManagementPage from './pages/AppelsOffresManagementPage';
 import CotationTemplatePage from './pages/CotationTemplatePage';
+import ArchivesManagementPage from './pages/ArchivesManagementPage';
+import DossiersPage from './pages/DossiersPage';
 
 // Menu labels mapping
 const menuLabels: { [key: string]: string } = {
@@ -22,7 +24,7 @@ const menuLabels: { [key: string]: string } = {
   configurations: 'Configurations',
   'config-clients': 'Clients',
   'config-terminaux': 'Terminaux',
-  'config-entrepot-aeroportuaire': 'Entrepot Aeroportuaire',
+  'config-entrepot-aeroportuaire': 'Entrepôt sous douane',
   'config-lignes-maritimes': 'Lignes Maritimes',
   'config-compagnie-aerienne': 'Compagnie Aerienne',
   'config-transporteurs': 'Transporteurs',
@@ -54,13 +56,48 @@ const menuLabels: { [key: string]: string } = {
   'ao-cotations-annulee': 'Cotations - Annulées',
   'ao-cotations-gagnee': 'Cotations - Gagnées',
   'ao-appels-offres': "Appels d'offres",
+  'ao-appels-offres-nouveau': "AO - Nouvel Appel d'Offre",
+  'ao-appels-offres-statistique': 'AO - Statistique',
+  'ao-appels-offres-donnees': 'AO - Donnees',
+  'ao-archives': 'Archives',
+  'ao-archives-cotations': 'Archives - Cotations',
+  'ao-archives-ao': 'Archives - AO',
+  'ao-archives-cotations-donnees': 'Archives - Cotations - Données',
+  'ao-archives-cotations-upload': 'Archives - Cotations - Upload',
+  'ao-archives-ao-donnees': 'Archives - AO - Données',
+  'ao-archives-ao-upload': 'Archives - AO - Upload',
+  'dossiers-nouveau-dossier': 'Nouveau dossier',
+  'dossiers-fiche-financiere-nouvelle': 'Fiche Financière - Nouvelle fiche',
+  'dossiers-fiche-financiere-attente-validation': 'Fiche Financière - En attente Validation',
+  'dossiers-fiche-financiere-attente-ouverture-dossier': 'Fiche Financière - En attente Ouverture dossier',
+  'dossiers-ouvert-file-attente': "Dossiers ouvert - File d'attente",
+  'dossiers-ouvert-a-livrer': 'Dossiers ouvert - A livrer',
+  'dossiers-ouvert-a-cloturer': 'Dossiers ouvert - A clôturer',
+  'dossiers-ouvert-a-facturer': 'Dossiers ouvert - A facturer',
 };
 
 function AppContent() {
   const [activeMenu, setActiveMenu] = useState('dashboard');
+  const [focusAoNumber, setFocusAoNumber] = useState<string | null>(null);
+  const [focusCotationCode, setFocusCotationCode] = useState<string | null>(null);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const { canView, canManageOwnSignature } = usePermission();
+  const { canView, canManageOwnSignature, hasPermission } = usePermission();
   useBackgroundRealtimeSync();
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const openAo = (params.get('openAo') || '').trim();
+    const openCotation = (params.get('openCotation') || '').trim();
+    if (openAo) {
+      setFocusAoNumber(openAo);
+      setActiveMenu('ao-appels-offres-donnees');
+      return;
+    }
+    if (openCotation) {
+      setFocusCotationCode(openCotation);
+      setActiveMenu('ao-cotations-all');
+    }
+  }, []);
 
   const getMenuTitle = (menu: string): string => {
     return menuLabels[menu] || menu;
@@ -76,7 +113,9 @@ function AppContent() {
       if (menu === 'users-logs') return 'logs';
       if (menu === 'ao-cotations') return 'ao-cotations';
       if (menu.startsWith('ao-cotations-')) return 'ao-cotations';
-      if (menu === 'ao-appels-offres') return 'ao-appels-offres';
+      if (menu === 'ao-appels-offres' || menu.startsWith('ao-appels-offres-')) return 'ao-appels-offres';
+      if (menu === 'ao-archives' || menu.startsWith('ao-archives-')) return 'ao-archives';
+      if (menu.startsWith('dossiers-')) return null;
       if (menu === 'configurations' || menu === 'labels-management' || menu.startsWith('config-') || menu.startsWith('labels-')) {
         return 'paramettre';
       }
@@ -90,11 +129,42 @@ function AppContent() {
       return <Dashboard activeMenu="dashboard" menuTitle={getMenuTitle('dashboard')} onMenuChange={handleMenuChange} />;
     }
     const hasAoAccess =
-      canView('paramettre') || canView('ao-cotations') || canView('ao-appels-offres');
-    if ((activeMenu === 'ao-cotations' || activeMenu.startsWith('ao-cotations-') || activeMenu === 'ao-appels-offres') && !hasAoAccess) {
+      canView('paramettre') || canView('ao-cotations') || canView('ao-appels-offres') || canView('ao-archives');
+    if ((activeMenu === 'ao-cotations' || activeMenu.startsWith('ao-cotations-') || activeMenu === 'ao-appels-offres' || activeMenu.startsWith('ao-appels-offres-') || activeMenu === 'ao-archives' || activeMenu.startsWith('ao-archives-')) && !hasAoAccess) {
       return <Dashboard activeMenu="dashboard" menuTitle={getMenuTitle('dashboard')} onMenuChange={handleMenuChange} />;
     }
-    const isAoMenu = activeMenu === 'ao-cotations' || activeMenu.startsWith('ao-cotations-') || activeMenu === 'ao-appels-offres';
+    const hasDossiersRouteAccess = (menu: string) => {
+      if (canView('paramettre') || canView('dossiers')) return true;
+      if (menu === 'dossiers-nouveau-dossier') {
+        return (
+          hasPermission('dossiers-fiche-financiere', 'ouvrir_dossier') ||
+          hasPermission('dossiers-fiche-financiere', 'voir_attente_ouverture') ||
+          hasPermission('dossiers-fiche-financiere', 'voir')
+        );
+      }
+      if (menu.startsWith('dossiers-fiche-financiere')) {
+        if (hasPermission('dossiers-fiche-financiere', 'voir')) return true;
+        const actionByRoute: Record<string, string> = {
+          'dossiers-fiche-financiere-nouvelle': 'voir_nouvelle_fiche',
+          'dossiers-fiche-financiere-attente-validation': 'voir_attente_validation',
+          'dossiers-fiche-financiere-attente-ouverture-dossier': 'voir_attente_ouverture',
+        };
+        const action = actionByRoute[menu];
+        return Boolean(action && hasPermission('dossiers-fiche-financiere', action));
+      }
+      if (menu.startsWith('dossiers-ouvert')) {
+        if (canView('paramettre') || canView('dossiers')) return true;
+        if (menu === 'dossiers-ouvert-file-attente' && hasPermission('dossiers-fiche-financiere', 'ouvrir_dossier')) {
+          return true;
+        }
+        return false;
+      }
+      return false;
+    };
+    if (activeMenu.startsWith('dossiers-') && !hasDossiersRouteAccess(activeMenu)) {
+      return <Dashboard activeMenu="dashboard" menuTitle={getMenuTitle('dashboard')} onMenuChange={handleMenuChange} />;
+    }
+    const isAoMenu = activeMenu === 'ao-cotations' || activeMenu.startsWith('ao-cotations-') || activeMenu === 'ao-appels-offres' || activeMenu.startsWith('ao-appels-offres-') || activeMenu === 'ao-archives' || activeMenu.startsWith('ao-archives-');
     if (requiredPermission && !isAoMenu && !canView(requiredPermission)) {
       return <Dashboard activeMenu="dashboard" menuTitle={getMenuTitle('dashboard')} onMenuChange={handleMenuChange} />;
     }
@@ -123,10 +193,22 @@ function AppContent() {
       return <CotationTemplatePage menuTitle={getMenuTitle(activeMenu)} onNavigateMenu={handleMenuChange} />;
     }
     if (activeMenu === 'ao-cotations' || activeMenu.startsWith('ao-cotations-')) {
-      return <CotationsManagementPage activeMenu={activeMenu} menuTitle={getMenuTitle(activeMenu)} onNavigateMenu={handleMenuChange} />;
+      return <CotationsManagementPage activeMenu={activeMenu} menuTitle={getMenuTitle(activeMenu)} onNavigateMenu={handleMenuChange} focusCotationCode={focusCotationCode} />;
     }
-    if (activeMenu === 'ao-appels-offres') {
-      return <AppelsOffresManagementPage menuTitle={getMenuTitle(activeMenu)} />;
+    if (activeMenu === 'ao-appels-offres' || activeMenu.startsWith('ao-appels-offres-')) {
+      return <AppelsOffresManagementPage activeMenu={activeMenu} menuTitle={getMenuTitle(activeMenu)} focusAoNumber={focusAoNumber} />;
+    }
+    if (activeMenu === 'ao-archives' || activeMenu.startsWith('ao-archives-')) {
+      return <ArchivesManagementPage activeMenu={activeMenu} menuTitle={getMenuTitle(activeMenu)} />;
+    }
+    if (activeMenu.startsWith('dossiers-')) {
+      return (
+        <DossiersPage
+          activeMenu={activeMenu}
+          menuTitle={getMenuTitle(activeMenu)}
+          onMenuChange={handleMenuChange}
+        />
+      );
     }
 
     // Users
